@@ -680,7 +680,9 @@ class App:
     def _notify_loop(self, event: FiredEvent) -> None:
         summary, body = _notification_texts(self.settings.get("language", "en"), event)
         suggestions = suggest_extensions(event.duration_seconds, is_alarm=event.kind == "alarm")
-        actions = [("stop", _stop_label(self.settings.get("language", "en")))]
+        # "default" is the notification-body click action (not rendered
+        # as a button by KDE/GNOME servers).
+        actions = [("default", summary), ("stop", _stop_label(self.settings.get("language", "en")))]
         actions += [(f"ext{i}", format_extension(s)) for i, s in enumerate(suggestions)]
         try:
             chosen = notify_module.send(summary, body, actions)
@@ -700,7 +702,7 @@ class App:
                     timer = self.state.timer_by_id(event.item_id)
                 except KeyError:
                     return
-                if action == "stop" or action is None:
+                if action in ("stop", "default") or action is None:
                     if timer.status == "ringing":
                         timer.status = "done"
                         timer.ends_at = None

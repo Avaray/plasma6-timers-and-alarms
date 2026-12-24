@@ -84,4 +84,4 @@ def test_notify_returns_chosen_action(monkeypatch):
     assert "--action=ext1=+1 min" in captured["command"]
     assert "--wait" in captured["command"]
     assert "--app-name=Timers and Alarms" in captured["command"]
-    assert "--icon=io.github.avaray.timersandalarms" in captured["command"]
+    assert "--icon=chronometer-symbolic" in captured["command"]

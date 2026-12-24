@@ -289,3 +289,14 @@ def test_alarm_row_action_acknowledges_ringing(server, clock):
     assert app.state.alarms[0].ringing is True
     _, alarm = call(base, "POST", f"/alarms/{alarm['id']}/extend", {"duration_seconds": 300})
     assert alarm["ringing"] is False
+
+
+def test_notification_default_action_acknowledges_alarm(server, clock):
+    base, app = server
+    _, alarm = call(base, "POST", "/alarms", {"name": "Wake", "time": "07:30", "repeat": "daily", "timezone": "Europe/Warsaw"})
+    call(base, "POST", f"/alarms/{alarm['id']}/extend", {"duration_seconds": -60})
+    events = app.tick_once()
+    assert app.state.alarms[0].ringing is True
+    # Body click on the notification arrives as the "default" action.
+    app.handle_action(events[0], "default", [])
+    assert app.state.alarms[0].ringing is False

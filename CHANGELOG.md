@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Popup layout fixes: the Timers/Alarms/Refresh row and the empty-state
+  placeholders no longer stretch vertically over the surplus popup
+  height when a list is empty.
+- Status labels reuse the status-dot palette (energy monitor bars):
+  running green `#6EE06E`, paused warning `#E6C229`, ringing `#EE5B5B`.
+- Timer rows no longer show the remaining time twice (unnamed timers
+  showed the countdown in both the name and time columns); alarm rows
+  now show the clock time plus the remaining time ("in 2:15:30").
+- Notifications use the theme's symbolic stopwatch icon (tinted to the
+  theme; the shipped currentColor SVG rendered black as an app icon),
+  and clicking the notification body now acknowledges the firing via
+  the `default` action.
+- Finished entries (done timers, disabled alarms) render in the default
+  text color at 50% opacity.
+
 - Ringing alarms stay highlighted until acknowledged: a fired alarm is
   `ringing` (green tray icon, red time in the popup) until the user acts
   on its notification (click/dismiss counts as acknowledgement), snoozes,

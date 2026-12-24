@@ -29,7 +29,10 @@ def send(summary: str, body: str, actions: list[tuple[str, str]], timeout_ms: in
         "--wait",
         f"--expire-time={timeout_ms}",
         "--app-name=Timers and Alarms",
-        "--icon=io.github.avaray.timersandalarms",
+        # Symbolic stopwatch from the icon theme: KDE tints symbolic
+        # icons to match the theme; our currentColor SVG renders black
+        # in notifications (app icons are not mask-tinted there).
+        "--icon=chronometer-symbolic",
     ]
     for key, label in actions:
         command.append(f"--action={key}={label}")
