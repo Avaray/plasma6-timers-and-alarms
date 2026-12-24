@@ -17,6 +17,7 @@ QQC2.Dialog {
     property var alarmItem: null
     property var soundNames: []
     property string language: "en"
+    property real nowSeconds: 0
 
     signal saveRequested(var payload)
     signal soundTestRequested(string sound)
@@ -174,6 +175,80 @@ QQC2.Dialog {
                 text: Timers.tr(dialog.language, "Test")
                 icon.name: "media-playback-start"
                 onClicked: dialog.soundTestRequested(soundCombo.currentText.trim())
+            }
+        }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+        }
+
+        Kirigami.Heading {
+            level: 4
+            text: Timers.tr(dialog.language, "Details")
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Status") + ":"
+                font.bold: true
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: dialog.alarmItem && dialog.alarmItem.ringing
+                    ? Timers.tr(dialog.language, "Ringing")
+                    : Timers.tr(dialog.language, dialog.alarmItem && dialog.alarmItem.enabled ? "Enabled" : "Disabled")
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+            visible: dialog.alarmItem && dialog.alarmItem.nextAt !== null && dialog.alarmItem.nextAt !== undefined && !dialog.alarmItem.ringing
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Next firing") + ":"
+                font.bold: true
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: Timers.formatClock(dialog.alarmItem.nextAt, dialog.nowSeconds)
+                    + " (" + Timers.tr(dialog.language, "in %1", Timers.formatRemaining(Math.max(0, Math.round(dialog.alarmItem.nextAt - dialog.nowSeconds)))) + ")"
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+            visible: dialog.alarmItem && dialog.alarmItem.timezone
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Timezone") + ":"
+                font.bold: true
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: dialog.alarmItem ? dialog.alarmItem.timezone : ""
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Favorite") + ":"
+                font.bold: true
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: Timers.tr(dialog.language, dialog.alarmItem && dialog.alarmItem.favorite ? "Yes" : "No")
             }
         }
     }

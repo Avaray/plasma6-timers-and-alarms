@@ -106,6 +106,7 @@ ColumnLayout {
         dlg.timerItem = item;
         dlg.soundNames = full.soundNames;
         dlg.language = full.language;
+        dlg.nowSeconds = full.nowSeconds;
         dlg.saveRequested.connect(function (payload) {
             full.timerPatchRequested(item.id, payload);
             dlg.destroy();
@@ -124,6 +125,7 @@ ColumnLayout {
         dlg.alarmItem = item;
         dlg.soundNames = full.soundNames;
         dlg.language = full.language;
+        dlg.nowSeconds = full.nowSeconds;
         dlg.saveRequested.connect(function (payload) {
             full.alarmPatchRequested(item.id, payload);
             dlg.destroy();
@@ -580,6 +582,13 @@ ColumnLayout {
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
                         visible: modelData.enabled && modelData.nextAt !== null && !modelData.ringing
                         text: Timers.tr(full.language, "in %1", Timers.formatRemaining(Math.max(0, Math.round(modelData.nextAt - full.nowSeconds))))
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: "dialog-ok"
+                        visible: modelData.ringing
+                        Accessible.name: Timers.tr(full.language, "Acknowledge")
+                        onClicked: full.alarmActionRequested(modelData.id, "acknowledge", {})
                     }
 
                     QQC2.ToolButton {

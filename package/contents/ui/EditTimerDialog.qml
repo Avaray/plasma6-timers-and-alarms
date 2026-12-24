@@ -18,6 +18,7 @@ QQC2.Dialog {
     property var timerItem: null
     property var soundNames: []
     property string language: "en"
+    property real nowSeconds: 0
 
     signal saveRequested(var payload)
     signal soundTestRequested(string sound)
@@ -120,6 +121,92 @@ QQC2.Dialog {
                 text: Timers.tr(dialog.language, "Test")
                 icon.name: "media-playback-start"
                 onClicked: dialog.soundTestRequested(soundCombo.currentText.trim())
+            }
+        }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+        }
+
+        Kirigami.Heading {
+            level: 4
+            text: Timers.tr(dialog.language, "Details")
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Status") + ":"
+                font.bold: true
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: Timers.statusLabel(dialog.language, dialog.timerItem ? dialog.timerItem.status : "")
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+            visible: dialog.timerItem && dialog.timerItem.remainingSeconds !== null && dialog.timerItem.remainingSeconds !== undefined
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Remaining") + ":"
+                font.bold: true
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: Timers.formatRemaining(dialog.timerItem ? dialog.timerItem.remainingSeconds : 0)
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+            visible: dialog.timerItem && dialog.timerItem.endsAt !== null && dialog.timerItem.endsAt !== undefined
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Ends at") + ":"
+                font.bold: true
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: Timers.formatClock(dialog.timerItem.endsAt, dialog.nowSeconds)
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Duration") + ":"
+                font.bold: true
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: Timers.formatRemaining(dialog.timerItem ? dialog.timerItem.durationSeconds : 0)
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Favorite") + ":"
+                font.bold: true
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: Timers.tr(dialog.language, dialog.timerItem && dialog.timerItem.favorite ? "Yes" : "No")
             }
         }
     }
