@@ -125,3 +125,8 @@ def test_rows_carry_favorite_flag(call):
     assert call("buildTimerRows", timers, now)[0]["favorite"] is True
     alarms = [{"id": "a1", "name": "Wake", "time": "07:30", "repeat": "daily", "enabled": True}]
     assert call("buildAlarmRows", alarms)[0]["favorite"] is False
+
+
+def test_alarm_rows_carry_ringing_flag(call):
+    alarms = [{"id": "a1", "name": "Wake", "time": "07:30", "repeat": "daily", "enabled": True, "ringing": True}]
+    assert call("buildAlarmRows", alarms)[0]["ringing"] is True

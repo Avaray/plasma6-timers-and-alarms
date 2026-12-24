@@ -137,26 +137,6 @@ ColumnLayout {
         dlg.open();
     }
 
-    // ---- header ------------------------------------------------------------
-
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: Kirigami.Units.smallSpacing
-
-        Kirigami.Heading {
-            Layout.fillWidth: true
-            level: 3
-            text: Timers.tr(full.language, "Timers and Alarms")
-        }
-
-        QQC2.ToolButton {
-            icon.name: "view-refresh"
-            onClicked: full.refreshRequested()
-            QQC2.ToolTip.visible: hovered
-            QQC2.ToolTip.text: Timers.tr(full.language, "Refresh data")
-        }
-    }
-
     // ---- offline state ------------------------------------------------------
 
     ColumnLayout {
@@ -227,6 +207,13 @@ ColumnLayout {
         }
 
         Item { Layout.fillWidth: true }
+
+        QQC2.ToolButton {
+            icon.name: "view-refresh"
+            onClicked: full.refreshRequested()
+            QQC2.ToolTip.visible: hovered
+            QQC2.ToolTip.text: Timers.tr(full.language, "Refresh data")
+        }
     }
 
     // ---- add timer form ---------------------------------------------------------
@@ -323,24 +310,30 @@ ColumnLayout {
 
     // ---- timers list ------------------------------------------------------------
 
-    ColumnLayout {
+    Item {
         Layout.fillWidth: true
+        implicitHeight: Kirigami.Units.gridUnit * 6
         visible: full.online && full.currentTab === "timers" && full.timerRows.length === 0
 
-        Kirigami.Icon {
-            Layout.alignment: Qt.AlignHCenter
-            implicitWidth: Kirigami.Units.gridUnit * 3
-            implicitHeight: Kirigami.Units.gridUnit * 3
-            source: Qt.resolvedUrl("../icons/io.github.avaray.timersandalarms.svg")
-            isMask: true
-            color: Kirigami.Theme.textColor
-            opacity: 0.6
-        }
+        Column {
+            anchors.centerIn: parent
+            spacing: Kirigami.Units.smallSpacing
 
-        QQC2.Label {
-            Layout.alignment: Qt.AlignHCenter
-            opacity: 0.75
-            text: Timers.tr(full.language, "No timers yet")
+            Kirigami.Icon {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Kirigami.Units.gridUnit * 4
+                height: Kirigami.Units.gridUnit * 4
+                source: Qt.resolvedUrl("../icons/io.github.avaray.timersandalarms.svg")
+                isMask: true
+                color: Kirigami.Theme.textColor
+                opacity: 0.6
+            }
+
+            QQC2.Label {
+                anchors.horizontalCenter: parent.horizontalCenter
+                opacity: 0.75
+                text: Timers.tr(full.language, "No timers yet")
+            }
         }
     }
 
@@ -503,24 +496,30 @@ ColumnLayout {
 
     // ---- alarms list --------------------------------------------------------------
 
-    ColumnLayout {
+    Item {
         Layout.fillWidth: true
+        implicitHeight: Kirigami.Units.gridUnit * 6
         visible: full.online && full.currentTab === "alarms" && full.alarmRows.length === 0
 
-        Kirigami.Icon {
-            Layout.alignment: Qt.AlignHCenter
-            implicitWidth: Kirigami.Units.gridUnit * 3
-            implicitHeight: Kirigami.Units.gridUnit * 3
-            source: Qt.resolvedUrl("../icons/io.github.avaray.timersandalarms.svg")
-            isMask: true
-            color: Kirigami.Theme.textColor
-            opacity: 0.6
-        }
+        Column {
+            anchors.centerIn: parent
+            spacing: Kirigami.Units.smallSpacing
 
-        QQC2.Label {
-            Layout.alignment: Qt.AlignHCenter
-            opacity: 0.75
-            text: Timers.tr(full.language, "No alarms yet")
+            Kirigami.Icon {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Kirigami.Units.gridUnit * 4
+                height: Kirigami.Units.gridUnit * 4
+                source: Qt.resolvedUrl("../icons/io.github.avaray.timersandalarms.svg")
+                isMask: true
+                color: Kirigami.Theme.textColor
+                opacity: 0.6
+            }
+
+            QQC2.Label {
+                anchors.horizontalCenter: parent.horizontalCenter
+                opacity: 0.75
+                text: Timers.tr(full.language, "No alarms yet")
+            }
         }
     }
 
@@ -561,6 +560,7 @@ ColumnLayout {
 
                     QQC2.Label {
                         font.bold: true
+                        color: modelData.ringing ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
                         text: modelData.enabled && modelData.nextAt !== null
                             ? Timers.formatClock(modelData.nextAt, full.nowSeconds)
                             : modelData.time

@@ -1,7 +1,6 @@
 /*
-    Tray icon: alarm clock glyph. Full color/opacity while anything is
-    active (running/paused timer or enabled alarm), dimmed otherwise.
-    The author-supplied SVG replaces the theme icon in a later stage.
+    Tray icon: stopwatch glyph. Green while a timer is active or an alarm
+    is ringing unacknowledged; theme text color otherwise.
 */
 import QtQuick
 import QtQuick.Layouts

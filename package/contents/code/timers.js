@@ -247,6 +247,7 @@ function buildAlarmRows(alarms) {
             weekdays: alarm.weekdays || [],
             enabled: alarm.enabled === true,
             favorite: alarm.favorite === true,
+            ringing: alarm.ringing === true,
             nextAt: isNumber(alarm.next_at) ? alarm.next_at : null,
             timezone: alarm.timezone || "local",
             sound: alarm.sound || "",

@@ -26,8 +26,10 @@ PlasmoidItem {
     property real nowSeconds: Date.now() / 1000
 
     readonly property string language: Plasmoid.configuration.language
+    // Green tray icon: an active timer, or an alarm that fired and is
+    // still unacknowledged (ringing until the notification is acted on).
     readonly property bool hasActive: summaryData
-        ? (summaryData.active_timers > 0 || summaryData.active_alarms > 0)
+        ? (summaryData.active_timers > 0 || (summaryData.ringing_alarms || 0) > 0)
         : false
 
     Plasmoid.icon: "io.github.avaray.timersandalarms"
