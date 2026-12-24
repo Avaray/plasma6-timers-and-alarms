@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Row action icons now tint follows the theme: the custom glyphs are
+  shipped in the package and rendered as Kirigami masked icons in the
+  theme text color (highlight color when favorited) instead of relying
+  on icon-theme name lookup, which rendered them uncolored.
+
 - Custom row action icons (add/remove time, pause/play, edit, clone,
   delete, favorite heart), installed into the icon theme as symbolic
   icons so KDE tints them to the theme; credits in `README.md`.

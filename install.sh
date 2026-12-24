@@ -36,13 +36,6 @@ cp "$ROOT/package/contents/icons/io.github.avaray.timersandalarms.svg" \
 mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps"
 cp "$ROOT/package/contents/icons/io.github.avaray.timersandalarms.svg" \
     "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps/io.github.avaray.timersandalarms-symbolic.svg"
-# hicolor has no symbolic/actions directory in its index, so the
-# -symbolic action icons go to scalable/actions (still tinted by KDE
-# because of the -symbolic suffix).
-mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/actions"
-for icon in "$ROOT/package/contents/icons/actions/"*.svg; do
-    cp "$icon" "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/actions/"
-done
 command -v gtk-update-icon-cache >/dev/null 2>&1 \
     && gtk-update-icon-cache -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor" >/dev/null 2>&1 || true
 cat > "$BIN_DIR/timers-and-alarms" <<EOF

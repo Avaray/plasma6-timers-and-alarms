@@ -255,7 +255,8 @@ ColumnLayout {
 
         QQC2.Button {
             text: Timers.tr(full.language, "Add timer")
-            icon.name: "timers-add-time-symbolic"
+            icon.source: Qt.resolvedUrl("../icons/actions/timers-add-time-symbolic.svg")
+            icon.color: Kirigami.Theme.textColor
             onClicked: full.submitTimer()
         }
     }
@@ -294,7 +295,8 @@ ColumnLayout {
 
         QQC2.Button {
             text: Timers.tr(full.language, "Add alarm")
-            icon.name: "timers-add-time-symbolic"
+            icon.source: Qt.resolvedUrl("../icons/actions/timers-add-time-symbolic.svg")
+            icon.color: Kirigami.Theme.textColor
             onClicked: full.submitAlarm()
         }
     }
@@ -419,7 +421,13 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: modelData.favorite ? "timers-favorite-symbolic" : "timers-favorite-outline-symbolic"
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl(modelData.favorite ? "../icons/actions/timers-favorite-symbolic.svg" : "../icons/actions/timers-favorite-outline-symbolic.svg")
+                            isMask: true
+                            color: modelData.favorite ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                        }
                         checkable: true
                         checked: modelData.favorite
                         Accessible.name: modelData.favorite
@@ -429,7 +437,13 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: modelData.status === "running" ? "timers-pause-symbolic" : "timers-play-symbolic"
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl(modelData.status === "running" ? "../icons/actions/timers-pause-symbolic.svg" : "../icons/actions/timers-play-symbolic.svg")
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                        }
                         visible: modelData.status !== "disabled"
                         onClicked: {
                             if (modelData.status === "running") {
@@ -448,19 +462,37 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "timers-edit-symbolic"
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl("../icons/actions/timers-edit-symbolic.svg")
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                        }
                         Accessible.name: Timers.tr(full.language, "Edit timer")
                         onClicked: full.openEditTimer(modelData)
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "timers-clone-symbolic"
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl("../icons/actions/timers-clone-symbolic.svg")
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                        }
                         Accessible.name: Timers.tr(full.language, "Duplicate")
                         onClicked: full.duplicateTimerRequested(modelData.id)
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "timers-subtract-time-symbolic"
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl("../icons/actions/timers-subtract-time-symbolic.svg")
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                        }
                         Accessible.name: Timers.tr(full.language, "Subtract 5 min")
                         onClicked: subtractTimeMenu.popup()
 
@@ -485,7 +517,13 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "timers-add-time-symbolic"
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl("../icons/actions/timers-add-time-symbolic.svg")
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                        }
                         Accessible.name: Timers.tr(full.language, "Add 5 min")
                         onClicked: addTimeMenu.popup()
 
@@ -510,7 +548,13 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "timers-delete-symbolic"
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl("../icons/actions/timers-delete-symbolic.svg")
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                        }
                         Accessible.name: Timers.tr(full.language, "Delete")
                         onClicked: full.deleteTimerRequested(modelData.id)
                     }
@@ -611,7 +655,13 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: modelData.favorite ? "timers-favorite-symbolic" : "timers-favorite-outline-symbolic"
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl(modelData.favorite ? "../icons/actions/timers-favorite-symbolic.svg" : "../icons/actions/timers-favorite-outline-symbolic.svg")
+                            isMask: true
+                            color: modelData.favorite ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                        }
                         checkable: true
                         checked: modelData.favorite
                         Accessible.name: modelData.favorite
@@ -631,19 +681,37 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "timers-edit-symbolic"
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl("../icons/actions/timers-edit-symbolic.svg")
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                        }
                         Accessible.name: Timers.tr(full.language, "Edit alarm")
                         onClicked: full.openEditAlarm(modelData)
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "timers-clone-symbolic"
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl("../icons/actions/timers-clone-symbolic.svg")
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                        }
                         Accessible.name: Timers.tr(full.language, "Duplicate")
                         onClicked: full.duplicateAlarmRequested(modelData.id)
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "timers-subtract-time-symbolic"
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl("../icons/actions/timers-subtract-time-symbolic.svg")
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                        }
                         Accessible.name: Timers.tr(full.language, "Subtract 5 min")
                         onClicked: subtractSnoozeMenu.popup()
 
@@ -668,7 +736,13 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "timers-add-time-symbolic"
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl("../icons/actions/timers-add-time-symbolic.svg")
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                        }
                         Accessible.name: Timers.tr(full.language, "Add 5 min")
                         onClicked: snoozeMenu.popup()
 
@@ -693,7 +767,13 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "timers-delete-symbolic"
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl("../icons/actions/timers-delete-symbolic.svg")
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                        }
                         Accessible.name: Timers.tr(full.language, "Delete")
                         onClicked: full.deleteAlarmRequested(modelData.id)
                     }
