@@ -34,11 +34,11 @@ def send(summary: str, body: str, actions: list[tuple[str, str]], timeout_ms: in
         "--wait",
         f"--expire-time={timeout_ms}",
         "--app-name=Timers and Alarms",
-        # Our own stopwatch installed into the icon theme as a symbolic
-        # icon (see install.sh): KDE tints symbolic notification icons
-        # to the theme; the plain app icon renders our currentColor SVG
-        # black because app icons are not mask-tinted there.
-        "--icon=io.github.avaray.timersandalarms-symbolic",
+        # Full-color app icon (installed into the icon theme by
+        # install.sh): the notification applet does not tint symbolic
+        # icons, so the glyph carries a fixed slate fill that stays
+        # readable on both light and dark notification backgrounds.
+        "--icon=io.github.avaray.timersandalarms",
     ]
     for key, label in actions:
         command.append(f"--action={key}={label}")

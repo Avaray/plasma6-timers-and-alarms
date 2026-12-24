@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Full-color app icon (fixed slate fill, readable on light and dark
+  backgrounds) for notifications and the About page; the notification
+  applet does not tint symbolic icons, so the theme-symbolic glyph
+  rendered in the wrong color there. Tray/popup mask tinting is
+  unaffected (alpha only).
+- Table-like list alignment: fixed-width right-aligned countdown/time
+  and remaining columns and a fixed-width status column, reserved even
+  when hidden, plus more air between the status dot and the timer name.
+
 - Notifications now use our own stopwatch glyph installed into the icon
   theme as a symbolic icon (`io.github.avaray.timersandalarms-symbolic`),
   so KDE tints it to the theme like the popup/tray icon. The client wait
