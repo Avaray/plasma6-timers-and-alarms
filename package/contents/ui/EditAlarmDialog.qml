@@ -44,7 +44,7 @@ QQC2.Dialog {
             dialog.weekdayBoxes[i].checked = days.indexOf(i) >= 0;
         }
         enabledBox.checked = dialog.alarmItem.enabled === true;
-        soundCombo.currentText = dialog.alarmItem.sound || "";
+        soundCombo.editText = dialog.alarmItem.sound || "";
     }
 
     onAccepted: {

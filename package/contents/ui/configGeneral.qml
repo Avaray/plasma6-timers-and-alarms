@@ -94,8 +94,8 @@ KCMUtils.SimpleKCM {
             return;
         }
         page.backendSettings = s;
-        timerSoundCombo.currentText = s.default_timer_sound || "";
-        alarmSoundCombo.currentText = s.default_alarm_sound || "";
+        timerSoundCombo.editText = s.default_timer_sound || "";
+        alarmSoundCombo.editText = s.default_alarm_sound || "";
         volumeSpin.value = s.volume_percent !== undefined ? s.volume_percent : 80;
         repeatsSpin.value = s.ring_repeats !== undefined ? s.ring_repeats : 10;
         maxRingSpin.value = s.max_ring_seconds !== undefined ? s.max_ring_seconds : 60;
@@ -194,7 +194,7 @@ KCMUtils.SimpleKCM {
             presetUnitCombo.currentIndex = 0;
             presetValueSpin.value = Math.max(1, seconds);
         }
-        presetSoundCombo.currentText = preset.sound || "";
+        presetSoundCombo.editText = preset.sound || "";
         presetEnabledBox.checked = preset.enabled === true;
     }
 

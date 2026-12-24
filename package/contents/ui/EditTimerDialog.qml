@@ -44,7 +44,7 @@ QQC2.Dialog {
             unitCombo.currentIndex = 0;
             valueSpin.value = Math.max(1, seconds);
         }
-        soundCombo.currentText = dialog.timerItem.sound || "";
+        soundCombo.editText = dialog.timerItem.sound || "";
     }
 
     onAccepted: {
