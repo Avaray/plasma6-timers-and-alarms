@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+*.py[cod]
+
+# Logs and local data
+*.log
+*.sqlite3
+*.db
+state.json
+config.json
+backups/
+
+# Widget packages
+*.plasmoid
+dist/
+
+# Editor/OS noise
+*~
+*.swp
+.DS_Store

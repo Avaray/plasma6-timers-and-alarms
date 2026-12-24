@@ -1,0 +1,23 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Dawid Wasowski"
+            }
+        ],
+        "BugReportUrl": "https://github.com/Avaray/plasma6-timers-and-alarms/issues",
+        "Category": "Utilities",
+        "Copyright": "Copyright (C) 2026 Dawid Wasowski",
+        "Description": "Multiple timers and alarms with quick timers, sounds and system notifications, backed by a local service",
+        "EnabledByDefault": true,
+        "Icon": "alarmclock",
+        "Id": "io.github.avaray.timersandalarms",
+        "License": "MIT",
+        "Name": "Timers and Alarms",
+        "Version": "0.1.0",
+        "Website": "https://github.com/Avaray/plasma6-timers-and-alarms"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationAreaCategory": "Hardware"
+}
