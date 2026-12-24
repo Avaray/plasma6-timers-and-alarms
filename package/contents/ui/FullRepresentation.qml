@@ -39,6 +39,9 @@ ColumnLayout {
     property var soundNames: []
 
     property string currentTab: "timers"
+    // True while a row menu is open: main.qml pauses state refreshes
+    // so the list is not rebuilt under the open menu.
+    property bool interactionActive: false
     property string formError: ""
 
     readonly property var timers: stateData && stateData.timers ? stateData.timers : []
@@ -320,11 +323,25 @@ ColumnLayout {
 
     // ---- timers list ------------------------------------------------------------
 
-    Kirigami.PlaceholderMessage {
+    ColumnLayout {
         Layout.fillWidth: true
         visible: full.online && full.currentTab === "timers" && full.timerRows.length === 0
-        icon.name: "io.github.avaray.timersandalarms"
-        text: Timers.tr(full.language, "No timers yet")
+
+        Kirigami.Icon {
+            Layout.alignment: Qt.AlignHCenter
+            implicitWidth: Kirigami.Units.gridUnit * 3
+            implicitHeight: Kirigami.Units.gridUnit * 3
+            source: Qt.resolvedUrl("../icons/io.github.avaray.timersandalarms.svg")
+            isMask: true
+            color: Kirigami.Theme.textColor
+            opacity: 0.6
+        }
+
+        QQC2.Label {
+            Layout.alignment: Qt.AlignHCenter
+            opacity: 0.75
+            text: Timers.tr(full.language, "No timers yet")
+        }
     }
 
     QQC2.ScrollView {
@@ -384,6 +401,16 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
+                        icon.name: modelData.favorite ? "favorite" : "nonfavorite"
+                        checkable: true
+                        checked: modelData.favorite
+                        Accessible.name: modelData.favorite
+                            ? Timers.tr(full.language, "Remove from favorites")
+                            : Timers.tr(full.language, "Add to favorites")
+                        onClicked: full.timerPatchRequested(modelData.id, { "favorite": !modelData.favorite })
+                    }
+
+                    QQC2.ToolButton {
                         icon.name: modelData.status === "running" ? "media-playback-pause" : "media-playback-start"
                         visible: modelData.status !== "disabled"
                         onClicked: {
@@ -397,34 +424,57 @@ ColumnLayout {
                                 full.timerActionRequested(modelData.id, "resume", {});
                             }
                         }
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.text: modelData.status === "running"
+                        Accessible.name: modelData.status === "running"
                             ? Timers.tr(full.language, "Paused")
                             : Timers.tr(full.language, "Resume")
                     }
 
                     QQC2.ToolButton {
                         icon.name: "document-edit"
+                        Accessible.name: Timers.tr(full.language, "Edit timer")
                         onClicked: full.openEditTimer(modelData)
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.text: Timers.tr(full.language, "Edit timer")
                     }
 
                     QQC2.ToolButton {
                         icon.name: "edit-copy"
+                        Accessible.name: Timers.tr(full.language, "Duplicate")
                         onClicked: full.duplicateTimerRequested(modelData.id)
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.text: Timers.tr(full.language, "Duplicate")
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: "list-remove"
+                        Accessible.name: Timers.tr(full.language, "Subtract 5 min")
+                        onClicked: subtractTimeMenu.popup()
+
+                        QQC2.Menu {
+                            id: subtractTimeMenu
+                            onOpened: full.interactionActive = true
+                            onClosed: full.interactionActive = false
+
+                            QQC2.MenuItem {
+                                text: Timers.tr(full.language, "Subtract 1 min")
+                                onTriggered: full.timerActionRequested(modelData.id, "extend", { "duration_seconds": -60 })
+                            }
+                            QQC2.MenuItem {
+                                text: Timers.tr(full.language, "Subtract 5 min")
+                                onTriggered: full.timerActionRequested(modelData.id, "extend", { "duration_seconds": -300 })
+                            }
+                            QQC2.MenuItem {
+                                text: Timers.tr(full.language, "Subtract 10 min")
+                                onTriggered: full.timerActionRequested(modelData.id, "extend", { "duration_seconds": -600 })
+                            }
+                        }
                     }
 
                     QQC2.ToolButton {
                         icon.name: "list-add"
+                        Accessible.name: Timers.tr(full.language, "Add 5 min")
                         onClicked: addTimeMenu.popup()
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.text: Timers.tr(full.language, "Add 5 min")
 
                         QQC2.Menu {
                             id: addTimeMenu
+                            onOpened: full.interactionActive = true
+                            onClosed: full.interactionActive = false
 
                             QQC2.MenuItem {
                                 text: Timers.tr(full.language, "Add 1 min")
@@ -443,9 +493,8 @@ ColumnLayout {
 
                     QQC2.ToolButton {
                         icon.name: "edit-delete"
+                        Accessible.name: Timers.tr(full.language, "Delete")
                         onClicked: full.deleteTimerRequested(modelData.id)
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.text: Timers.tr(full.language, "Delete")
                     }
                 }
             }
@@ -454,11 +503,25 @@ ColumnLayout {
 
     // ---- alarms list --------------------------------------------------------------
 
-    Kirigami.PlaceholderMessage {
+    ColumnLayout {
         Layout.fillWidth: true
         visible: full.online && full.currentTab === "alarms" && full.alarmRows.length === 0
-        icon.name: "io.github.avaray.timersandalarms"
-        text: Timers.tr(full.language, "No alarms yet")
+
+        Kirigami.Icon {
+            Layout.alignment: Qt.AlignHCenter
+            implicitWidth: Kirigami.Units.gridUnit * 3
+            implicitHeight: Kirigami.Units.gridUnit * 3
+            source: Qt.resolvedUrl("../icons/io.github.avaray.timersandalarms.svg")
+            isMask: true
+            color: Kirigami.Theme.textColor
+            opacity: 0.6
+        }
+
+        QQC2.Label {
+            Layout.alignment: Qt.AlignHCenter
+            opacity: 0.75
+            text: Timers.tr(full.language, "No alarms yet")
+        }
     }
 
     QQC2.ScrollView {
@@ -504,38 +567,71 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
+                        icon.name: modelData.favorite ? "favorite" : "nonfavorite"
+                        checkable: true
+                        checked: modelData.favorite
+                        Accessible.name: modelData.favorite
+                            ? Timers.tr(full.language, "Remove from favorites")
+                            : Timers.tr(full.language, "Add to favorites")
+                        onClicked: full.alarmPatchRequested(modelData.id, { "favorite": !modelData.favorite })
+                    }
+
+                    QQC2.ToolButton {
                         icon.name: "power-off"
                         checked: modelData.enabled
                         checkable: true
                         onClicked: full.alarmActionRequested(modelData.id, "toggle", {})
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.text: modelData.enabled
+                        Accessible.name: modelData.enabled
                             ? Timers.tr(full.language, "Disable")
                             : Timers.tr(full.language, "Enable")
                     }
 
                     QQC2.ToolButton {
                         icon.name: "document-edit"
+                        Accessible.name: Timers.tr(full.language, "Edit alarm")
                         onClicked: full.openEditAlarm(modelData)
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.text: Timers.tr(full.language, "Edit alarm")
                     }
 
                     QQC2.ToolButton {
                         icon.name: "edit-copy"
+                        Accessible.name: Timers.tr(full.language, "Duplicate")
                         onClicked: full.duplicateAlarmRequested(modelData.id)
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.text: Timers.tr(full.language, "Duplicate")
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: "list-remove"
+                        Accessible.name: Timers.tr(full.language, "Subtract 5 min")
+                        onClicked: subtractSnoozeMenu.popup()
+
+                        QQC2.Menu {
+                            id: subtractSnoozeMenu
+                            onOpened: full.interactionActive = true
+                            onClosed: full.interactionActive = false
+
+                            QQC2.MenuItem {
+                                text: Timers.tr(full.language, "Subtract 1 min")
+                                onTriggered: full.alarmActionRequested(modelData.id, "extend", { "duration_seconds": -60 })
+                            }
+                            QQC2.MenuItem {
+                                text: Timers.tr(full.language, "Subtract 5 min")
+                                onTriggered: full.alarmActionRequested(modelData.id, "extend", { "duration_seconds": -300 })
+                            }
+                            QQC2.MenuItem {
+                                text: Timers.tr(full.language, "Subtract 10 min")
+                                onTriggered: full.alarmActionRequested(modelData.id, "extend", { "duration_seconds": -600 })
+                            }
+                        }
                     }
 
                     QQC2.ToolButton {
                         icon.name: "list-add"
+                        Accessible.name: Timers.tr(full.language, "Add 5 min")
                         onClicked: snoozeMenu.popup()
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.text: Timers.tr(full.language, "Add 5 min")
 
                         QQC2.Menu {
                             id: snoozeMenu
+                            onOpened: full.interactionActive = true
+                            onClosed: full.interactionActive = false
 
                             QQC2.MenuItem {
                                 text: Timers.tr(full.language, "Add 1 min")
@@ -554,9 +650,8 @@ ColumnLayout {
 
                     QQC2.ToolButton {
                         icon.name: "edit-delete"
+                        Accessible.name: Timers.tr(full.language, "Delete")
                         onClicked: full.deleteAlarmRequested(modelData.id)
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.text: Timers.tr(full.language, "Delete")
                     }
                 }
             }

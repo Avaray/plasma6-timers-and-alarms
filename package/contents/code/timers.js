@@ -55,6 +55,11 @@ var STRINGS_PL = {
     "Add 1 min": "Dodaj 1 min",
     "Add 5 min": "Dodaj 5 min",
     "Add 10 min": "Dodaj 10 min",
+    "Subtract 1 min": "Odejmij 1 min",
+    "Subtract 5 min": "Odejmij 5 min",
+    "Subtract 10 min": "Odejmij 10 min",
+    "Add to favorites": "Dodaj do ulubionych",
+    "Remove from favorites": "Usuń z ulubionych",
     "Custom": "Własne",
     "Date (YYYY-MM-DD, optional)": "Data (RRRR-MM-DD, opcjonalnie)",
     "Duplicate": "Duplikuj",
@@ -209,6 +214,7 @@ function buildTimerRows(timers, nowSeconds) {
             icon: timer.icon || "",
             remainingSeconds: timerRemaining(timer, nowSeconds),
             durationSeconds: timer.duration_seconds || 0,
+            favorite: timer.favorite === true,
             endsAt: isNumber(timer.ends_at) ? timer.ends_at : null
         };
     });
@@ -240,6 +246,7 @@ function buildAlarmRows(alarms) {
             repeat: alarm.repeat || "once",
             weekdays: alarm.weekdays || [],
             enabled: alarm.enabled === true,
+            favorite: alarm.favorite === true,
             nextAt: isNumber(alarm.next_at) ? alarm.next_at : null,
             timezone: alarm.timezone || "local",
             sound: alarm.sound || "",

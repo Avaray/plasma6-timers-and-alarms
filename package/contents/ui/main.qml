@@ -75,6 +75,7 @@ PlasmoidItem {
     }
 
     fullRepresentation: FullRepresentation {
+        id: fullRep
         stateData: root.stateData
         summaryData: root.summaryData
         online: root.backendOnline
@@ -241,7 +242,7 @@ PlasmoidItem {
         interval: 1000
         running: root.expanded
         repeat: true
-        onTriggered: root.refreshState()
+        onTriggered: if (!fullRep.interactionActive) root.refreshState()
     }
 
     onExpandedChanged: {

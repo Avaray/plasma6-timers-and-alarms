@@ -26,8 +26,9 @@ Item {
         // tinted by the theme like the other tray icons.
         source: Qt.resolvedUrl("../icons/io.github.avaray.timersandalarms.svg")
         isMask: true
-        active: compact.hasActive
-        opacity: compact.hasActive ? 1.0 : 0.55
+        // Green while anything is active (like the energy monitor's bars);
+        // theme text color otherwise, matching the other tray icons.
+        color: compact.hasActive ? "#6EE06E" : Kirigami.Theme.textColor
     }
 
     MouseArea {
