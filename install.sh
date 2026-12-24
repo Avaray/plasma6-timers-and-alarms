@@ -27,6 +27,9 @@ echo "[1/3] Backend + CLI -> $SHARE/backend, $BIN_DIR/timers-and-alarms"
 mkdir -p "$SHARE/backend" "$SHARE/sounds" "$BIN_DIR"
 rm -rf "$SHARE/backend/timers_and_alarms"
 cp -r "$ROOT/backend/timers_and_alarms" "$SHARE/backend/timers_and_alarms"
+# Sounds dir is installer-managed: replace wholesale so renamed/removed
+# sounds do not linger in the sound pickers of upgraded installs.
+rm -f "$SHARE/sounds/"*.wav
 cp "$ROOT/package/contents/sounds/"*.wav "$SHARE/sounds/" 2>/dev/null || true
 mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
 cp "$ROOT/package/contents/icons/io.github.avaray.timersandalarms.svg" \

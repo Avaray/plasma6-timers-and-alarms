@@ -190,9 +190,9 @@ def _validate_setting(key: str, value: object):
         return _int_in_range(key, value, 0, 10000)
     if key == "max_ring_seconds":
         return _int_in_range(key, value, 1, 3600)
-    if key == "fade_in":
+    if key in ("fade_in", "ui_sounds_enabled"):
         if not isinstance(value, bool):
-            raise ValueError("fade_in must be a boolean")
+            raise ValueError(f"{key} must be a boolean")
         return value
     if key == "fade_in_seconds":
         return _int_in_range(key, value, 0, 60)

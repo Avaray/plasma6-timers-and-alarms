@@ -59,6 +59,7 @@ def test_settings_roundtrip_and_defaults(store):
 def test_validate_settings_rejects_bad_values():
     base = {"volume_percent": 80, "missed_policy": "immediate", "language": "en", "port": 8788, "default_timer_sound": "beep", "default_alarm_sound": "beep", "ring_repeats": 10, "max_ring_seconds": 60, "fade_in": False, "fade_in_seconds": 3, "missed_limit_minutes": 15}
     assert validate_settings({"volume_percent": 10}, base)["volume_percent"] == 10
-    for bad in ({"nope": 1}, {"volume_percent": 101}, {"missed_policy": "sometimes"}, {"language": "de"}, {"fade_in": "yes"}, {"port": 0}):
+    assert validate_settings({"ui_sounds_enabled": False}, base)["ui_sounds_enabled"] is False
+    for bad in ({"nope": 1}, {"volume_percent": 101}, {"missed_policy": "sometimes"}, {"language": "de"}, {"fade_in": "yes"}, {"ui_sounds_enabled": "yes"}, {"port": 0}):
         with pytest.raises(ValueError):
             validate_settings(bad, base)

@@ -252,10 +252,11 @@ class Preset:
 
 
 DEFAULT_SETTINGS = {
-    "default_timer_sound": "beep",
-    "default_alarm_sound": "beep",
-    "ui_add_sound": "chrono-fretless-t2.wav",  # short sound on timer/alarm add ("" = silent)
-    "ui_delete_sound": "chrono-fretless-t2.wav",  # short sound on timer/alarm delete
+    "default_timer_sound": "alarm",
+    "default_alarm_sound": "alarm",
+    "ui_sounds_enabled": True,  # master switch for add/delete feedback sounds (ringing always plays)
+    "ui_add_sound": "add.wav",  # short sound on timer/alarm add ("" = silent)
+    "ui_delete_sound": "delete.wav",  # short sound on timer/alarm delete
     "volume_percent": 80,
     "ring_repeats": 10,
     "max_ring_seconds": 60,

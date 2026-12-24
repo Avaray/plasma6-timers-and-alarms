@@ -408,3 +408,29 @@ def test_ui_sounds_silent_by_default(server):
     _, timer = call(base, "POST", "/timers", {"name": "Tea", "duration_seconds": 180})
     call(base, "DELETE", f"/timers/{timer['id']}")
     assert played == []
+
+
+def test_ui_sounds_disabled_by_setting(server):
+    base, app = server
+    played = []
+
+    class Recorder:
+        def play_async(self, sound, **kwargs):
+            played.append(sound)
+
+        def stop(self):
+            pass
+
+    app.player = Recorder()
+    app.settings["ui_add_sound"] = "ding.wav"
+    app.settings["ui_delete_sound"] = "pop.wav"
+    app.settings["ui_sounds_enabled"] = False
+    _, timer = call(base, "POST", "/timers", {"name": "Tea", "duration_seconds": 180})
+    call(base, "DELETE", f"/timers/{timer['id']}")
+    _, alarm = call(base, "POST", "/alarms", {"name": "Wake", "time": "07:30", "repeat": "daily"})
+    call(base, "DELETE", f"/alarms/{alarm['id']}")
+    assert played == []
+    # Re-enabling restores the feedback sounds.
+    app.settings["ui_sounds_enabled"] = True
+    _, timer = call(base, "POST", "/timers", {"name": "Tea", "duration_seconds": 180})
+    assert played == ["ding.wav"]

@@ -157,6 +157,8 @@ class App:
         """Short add/delete feedback sound, if configured (ui_add_sound /
         ui_delete_sound settings; empty = silent). Never interrupts a
         ringing item's sound."""
+        if not self.settings.get("ui_sounds_enabled", True):
+            return
         name = str(self.settings.get(f"ui_{kind}_sound", "") or "")
         if not name:
             return

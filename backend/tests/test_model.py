@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from timers_and_alarms.model import (
+    DEFAULT_SETTINGS,
     Alarm,
     format_extension,
     latest_occurrence,
@@ -15,6 +16,14 @@ from timers_and_alarms.model import (
 )
 
 WARSAW = ZoneInfo("Europe/Warsaw")
+
+
+def test_official_sound_defaults():
+    assert DEFAULT_SETTINGS["default_timer_sound"] == "alarm"
+    assert DEFAULT_SETTINGS["default_alarm_sound"] == "alarm"
+    assert DEFAULT_SETTINGS["ui_add_sound"] == "add.wav"
+    assert DEFAULT_SETTINGS["ui_delete_sound"] == "delete.wav"
+    assert DEFAULT_SETTINGS["ui_sounds_enabled"] is True
 
 
 def local_ts(year, month, day, hour=0, minute=0):
