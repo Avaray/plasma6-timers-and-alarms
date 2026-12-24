@@ -20,6 +20,9 @@ python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' || {
     exit 1
 }
 
+command -v notify-send >/dev/null 2>&1 || echo "Warning: notify-send not found - notifications will be unavailable." >&2
+command -v paplay >/dev/null 2>&1 || command -v pw-play >/dev/null 2>&1 || command -v aplay >/dev/null 2>&1 || echo "Warning: no sound player (paplay/pw-play/aplay) found - sounds will be unavailable." >&2
+
 echo "[1/3] Backend + CLI -> $SHARE/backend, $BIN_DIR/timers-and-alarms"
 mkdir -p "$SHARE/backend" "$SHARE/sounds" "$BIN_DIR"
 rm -rf "$SHARE/backend/timers_and_alarms"
@@ -36,6 +39,32 @@ mkdir -p "$UNIT_DIR"
 cp "$ROOT/systemd/timers-and-alarms.service" "$UNIT_DIR/timers-and-alarms.service"
 systemctl --user daemon-reload
 systemctl --user enable --now timers-and-alarms.service
+
+# Verify the backend actually answers before declaring success.
+if ! python3 - <<'PYEOF'
+import json, pathlib, sys, time, urllib.request
+config = pathlib.Path.home() / ".config" / "timers-and-alarms" / "config.json"
+port = 8788
+try:
+    port = int(json.loads(config.read_text()).get("port", port))
+except Exception:
+    pass
+deadline = time.time() + 5
+while time.time() < deadline:
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/summary", timeout=1) as response:
+            if response.status == 200:
+                print(f"Backend health check OK (127.0.0.1:{port}).")
+                sys.exit(0)
+    except Exception:
+        time.sleep(0.5)
+print("Backend did not respond on port", port, file=sys.stderr)
+sys.exit(1)
+PYEOF
+then
+    echo "Error: timers-and-alarms backend failed to start. Logs: journalctl --user -u timers-and-alarms.service" >&2
+    exit 1
+fi
 
 echo "[3/3] Plasma widget"
 kpackagetool6 --type Plasma/Applet --upgrade "$ROOT/package" \
