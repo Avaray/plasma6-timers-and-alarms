@@ -114,6 +114,7 @@ class Timer:
     remaining_seconds: float | None = None
     sound: str = "beep"
     icon: str = ""
+    favorite: bool = False
     created_at: float = 0.0
     last_fired_key: str = ""
 
@@ -127,6 +128,7 @@ class Timer:
             "remaining_seconds": self.remaining_seconds,
             "sound": self.sound,
             "icon": self.icon,
+            "favorite": self.favorite,
             "created_at": self.created_at,
             "last_fired_key": self.last_fired_key,
         }
@@ -142,6 +144,7 @@ class Timer:
             remaining_seconds=data.get("remaining_seconds"),
             sound=str(data.get("sound", "beep")),
             icon=str(data.get("icon", "")),
+            favorite=bool(data.get("favorite", False)),
             created_at=float(data.get("created_at", 0.0)),
             last_fired_key=str(data.get("last_fired_key", "")),
         )
@@ -163,6 +166,7 @@ class Alarm:
     sound: str = "beep"
     icon: str = ""
     snooze_until: float | None = None
+    favorite: bool = False
     created_at: float = 0.0
     last_fired_key: str = ""
 
@@ -179,6 +183,7 @@ class Alarm:
             "sound": self.sound,
             "icon": self.icon,
             "snooze_until": self.snooze_until,
+            "favorite": self.favorite,
             "created_at": self.created_at,
             "last_fired_key": self.last_fired_key,
         }
@@ -197,6 +202,7 @@ class Alarm:
             sound=str(data.get("sound", "beep")),
             icon=str(data.get("icon", "")),
             snooze_until=data.get("snooze_until"),
+            favorite=bool(data.get("favorite", False)),
             created_at=float(data.get("created_at", 0.0)),
             last_fired_key=str(data.get("last_fired_key", "")),
         )

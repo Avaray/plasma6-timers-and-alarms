@@ -112,7 +112,7 @@ class Scheduler:
         if found is None:
             return None
         occurrence, suffix = found
-        if occurrence < alarm.created_at - 1e-9:
+        if suffix == "schedule" and occurrence < alarm.created_at - 1e-9:
             return None  # predates the alarm itself (e.g. created today at 07:29, daily 07:30)
         key = alarm_fired_key(alarm, occurrence, suffix)
         if alarm.last_fired_key == key:

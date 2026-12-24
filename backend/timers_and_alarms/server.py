@@ -68,6 +68,24 @@ def _duration(payload: dict) -> int:
         raise ApiError(400, str(exc)) from exc
 
 
+def _extend_seconds(payload: dict) -> int:
+    """Extend delta in seconds; numeric values may be negative (subtract)."""
+    raw = payload.get("duration_seconds", payload.get("duration"))
+    if raw is None:
+        raise ApiError(400, "extend requires a duration")
+    if isinstance(raw, str):
+        try:
+            return parse_duration(raw)
+        except ValueError as exc:
+            raise ApiError(400, str(exc)) from exc
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        raise ApiError(400, "duration must be a number of seconds")
+    seconds = int(raw)
+    if seconds == 0:
+        raise ApiError(400, "extend duration must not be zero")
+    return seconds
+
+
 def _validate_time(value: str) -> str:
     if not _TIME_RE.match(value or ""):
         raise ApiError(400, f"invalid time: {value!r} (expected HH:MM)")
@@ -140,6 +158,23 @@ class App:
         except KeyError:
             raise ApiError(404, f"no timer with id {item_id!r}") from None
 
+    def _sync_timer_favorite_preset(self, timer: Timer) -> None:
+        if timer.favorite:
+            order = max((p.order for p in self.state.presets), default=-1) + 1
+            self.state.presets.append(
+                Preset(
+                    id=new_id(),
+                    name=timer.name,
+                    duration_seconds=timer.duration_seconds,
+                    sound=timer.sound,
+                    icon=timer.icon,
+                    enabled=True,
+                    order=order,
+                )
+            )
+        else:
+            self.state.presets = [p for p in self.state.presets if not (p.name == timer.name and p.duration_seconds == timer.duration_seconds and p.sound == timer.sound)]
+
     def patch_timer(self, item_id: str, payload: dict) -> Timer:
         with self.lock:
             timer = self.get_timer(item_id)
@@ -149,6 +184,12 @@ class App:
                 timer.sound = _text(payload, "sound", timer.sound)
             if "icon" in payload:
                 timer.icon = _text(payload, "icon")
+            if "favorite" in payload:
+                if not isinstance(payload["favorite"], bool):
+                    raise ApiError(400, "favorite must be a boolean")
+                if payload["favorite"] != timer.favorite:
+                    timer.favorite = payload["favorite"]
+                    self._sync_timer_favorite_preset(timer)
             if "duration" in payload or "duration_seconds" in payload:
                 duration = _duration(payload)
                 timer.duration_seconds = duration
@@ -201,19 +242,22 @@ class App:
                 timer.last_fired_key = ""
                 timer.status = "paused"
             elif action == "extend":
-                seconds = _duration({**payload, "duration_seconds": payload.get("duration_seconds", payload.get("duration"))}) if ("duration" in payload or "duration_seconds" in payload) else None
-                if seconds is None:
-                    raise ApiError(400, "extend requires a duration")
-                timer.duration_seconds += seconds
+                seconds = _extend_seconds(payload)
+                timer.duration_seconds = max(1, timer.duration_seconds + seconds)
                 timer.last_fired_key = ""
                 if timer.status == "running" and timer.ends_at is not None:
-                    timer.ends_at += seconds
+                    # Subtracting past the deadline fires on the next tick.
+                    timer.ends_at = max(now, timer.ends_at + seconds) if seconds < 0 else timer.ends_at + seconds
                 elif timer.status == "paused":
-                    timer.remaining_seconds = (timer.remaining_seconds or 0) + seconds
+                    timer.remaining_seconds = max(0.0, (timer.remaining_seconds or 0) + seconds)
                 elif timer.status == "ringing":
                     self.player.stop()
-                    timer.ends_at = now + seconds
-                    timer.status = "running"
+                    if seconds > 0:
+                        timer.ends_at = now + seconds
+                        timer.status = "running"
+                    else:
+                        timer.ends_at = None
+                        timer.status = "done"
                 elif timer.status == "done":
                     timer.ends_at = now + seconds
                     timer.status = "running"
@@ -325,6 +369,10 @@ class App:
                 schedule_changed = True
             if schedule_changed:
                 self._skip_past_occurrence(alarm)
+            if "favorite" in payload:
+                if not isinstance(payload["favorite"], bool):
+                    raise ApiError(400, "favorite must be a boolean")
+                alarm.favorite = payload["favorite"]
             if "sound" in payload:
                 alarm.sound = _text(payload, "sound", alarm.sound)
             if "icon" in payload:
@@ -363,9 +411,7 @@ class App:
             if action == "toggle":
                 self._set_alarm_enabled(alarm, not alarm.enabled)
             elif action in ("extend", "snooze"):
-                if "duration" not in payload and "duration_seconds" not in payload:
-                    raise ApiError(400, "extend requires a duration")
-                seconds = _duration(payload)
+                seconds = _extend_seconds(payload)
                 alarm.snooze_until = now + seconds
                 alarm.enabled = True
                 alarm.last_fired_key = ""

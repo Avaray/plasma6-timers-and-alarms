@@ -203,3 +203,53 @@ def test_export_file_outside_home_rejected(server, tmp_path):
     base, _app = server
     call(base, "POST", "/export-file", {"path": "/etc/timers-export.json"}, expect_error=400)
     call(base, "POST", "/import-file", {"path": "/etc/passwd"}, expect_error=400)
+
+
+def test_timer_subtract_time(server, clock):
+    base, app = server
+    _, timer = call(base, "POST", "/timers", {"name": "Long", "duration_seconds": 600})
+    status, timer = call(base, "POST", f"/timers/{timer['id']}/extend", {"duration_seconds": -300})
+    assert status == 200
+    assert timer["duration_seconds"] == 300
+    assert timer["ends_at"] == clock.now + 300
+
+
+def test_timer_subtract_beyond_deadline_fires(server, clock):
+    base, app = server
+    _, timer = call(base, "POST", "/timers", {"name": "Short", "duration_seconds": 60})
+    call(base, "POST", f"/timers/{timer['id']}/extend", {"duration_seconds": -120})
+    events = app.tick_once()
+    assert len(events) == 1 and events[0].item_id == timer["id"]
+    assert app.state.timers[0].status == "ringing"
+
+
+def test_paused_timer_subtract_clamps_to_zero(server, clock):
+    base, app = server
+    _, timer = call(base, "POST", "/timers", {"name": "Paused", "duration_seconds": 60})
+    call(base, "POST", f"/timers/{timer['id']}/pause", {})
+    _, timer = call(base, "POST", f"/timers/{timer['id']}/extend", {"duration_seconds": -9999})
+    assert timer["remaining_seconds"] == 0
+
+
+def test_timer_favorite_syncs_preset(server):
+    base, _app = server
+    _, timer = call(base, "POST", "/timers", {"name": "Tea", "duration_seconds": 180})
+    status, timer = call(base, "PATCH", f"/timers/{timer['id']}", {"favorite": True})
+    assert status == 200 and timer["favorite"] is True
+    _, payload = call(base, "GET", "/state")
+    presets = payload["state"]["presets"]
+    assert len(presets) == 1 and presets[0]["name"] == "Tea" and presets[0]["duration_seconds"] == 180
+    _, timer = call(base, "PATCH", f"/timers/{timer['id']}", {"favorite": False})
+    assert timer["favorite"] is False
+    _, payload = call(base, "GET", "/state")
+    assert payload["state"]["presets"] == []
+
+
+def test_alarm_favorite_flag_and_negative_snooze(server, clock):
+    base, app = server
+    _, alarm = call(base, "POST", "/alarms", {"name": "Wake", "time": "07:30", "repeat": "daily", "timezone": "Europe/Warsaw"})
+    _, alarm = call(base, "PATCH", f"/alarms/{alarm['id']}", {"favorite": True})
+    assert alarm["favorite"] is True
+    call(base, "POST", f"/alarms/{alarm['id']}/extend", {"duration_seconds": -60})
+    events = app.tick_once()
+    assert len(events) == 1 and events[0].kind == "alarm"

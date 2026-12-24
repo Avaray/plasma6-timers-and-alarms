@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Subtract time: timer/alarm rows gain a remove-time menu (1/5/10 min) next
+  to the add-time menu; the backend accepts negative extends (subtracting
+  past a timer deadline fires it on the next tick, paused timers clamp at
+  zero, a negative alarm snooze rings immediately).
+- Favorites: heart button on timer/alarm rows. A favorite timer mirrors a
+  quick-timer preset (created on favorite, removed on unfavorite); favorite
+  alarms are marked in state.
+- Green tray icon while any timer or alarm is active (theme text color
+  otherwise), and theme-tinted empty-state icons in the popup.
+- Row action buttons no longer flicker: tooltips replaced with accessible
+  names and state refreshes pause while a row menu is open.
+
 - Initial project plan and corrected design documentation (`README.md`, `docs/PROJECT.md`).
 - Minimal Plasma 6 plasmoid skeleton (placeholder UI, no backend yet).
 - Backend core: scheduler with exactly-once firing and missed-event policies
