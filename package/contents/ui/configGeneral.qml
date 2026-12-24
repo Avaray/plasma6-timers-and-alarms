@@ -100,6 +100,7 @@ KCMUtils.SimpleKCM {
         repeatsSpin.value = s.ring_repeats !== undefined ? s.ring_repeats : 10;
         maxRingSpin.value = s.max_ring_seconds !== undefined ? s.max_ring_seconds : 60;
         fadeBox.checked = s.fade_in === true;
+        uiSoundsBox.checked = s.ui_sounds_enabled !== false;
         fadeSecsSpin.value = s.fade_in_seconds !== undefined ? s.fade_in_seconds : 3;
         var missedIndex = ["immediate", "within_limit", "silent"].indexOf(s.missed_policy || "immediate");
         missedCombo.currentIndex = missedIndex >= 0 ? missedIndex : 0;
@@ -138,6 +139,7 @@ KCMUtils.SimpleKCM {
             "ring_repeats": repeatsSpin.value,
             "max_ring_seconds": maxRingSpin.value,
             "fade_in": fadeBox.checked,
+            "ui_sounds_enabled": uiSoundsBox.checked,
             "fade_in_seconds": fadeSecsSpin.value,
             "missed_policy": ["immediate", "within_limit", "silent"][missedCombo.currentIndex],
             "missed_limit_minutes": missedLimitSpin.value,
@@ -241,9 +243,20 @@ KCMUtils.SimpleKCM {
     }
 
     Kirigami.FormLayout {
-        Kirigami.Separator {
-            Kirigami.FormData.label: Timers.tr(page.cfg_language, "General")
+        RowLayout {
             Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: ""
+
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.Label {
+                text: Timers.tr(page.cfg_language, "General")
+                font.bold: true
+            }
+
+            Kirigami.Separator {
+                Layout.fillWidth: true
+            }
         }
 
         QQC2.ComboBox {
@@ -259,9 +272,20 @@ KCMUtils.SimpleKCM {
             }
         }
 
-        Kirigami.Separator {
-            Kirigami.FormData.label: Timers.tr(page.cfg_language, "Backend")
+        RowLayout {
             Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: ""
+
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.Label {
+                text: Timers.tr(page.cfg_language, "Backend")
+                font.bold: true
+            }
+
+            Kirigami.Separator {
+                Layout.fillWidth: true
+            }
         }
 
         QQC2.TextField {
@@ -292,9 +316,20 @@ KCMUtils.SimpleKCM {
             }
         }
 
-        Kirigami.Separator {
-            Kirigami.FormData.label: Timers.tr(page.cfg_language, "Sounds")
+        RowLayout {
             Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: ""
+
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.Label {
+                text: Timers.tr(page.cfg_language, "Sounds")
+                font.bold: true
+            }
+
+            Kirigami.Separator {
+                Layout.fillWidth: true
+            }
         }
 
         QQC2.ComboBox {
@@ -311,6 +346,25 @@ KCMUtils.SimpleKCM {
             Kirigami.FormData.label: Timers.tr(page.cfg_language, "Default alarm sound:")
             editable: true
             model: page.soundNames
+        }
+
+        QQC2.CheckBox {
+            id: uiSoundsBox
+
+            Kirigami.FormData.label: Timers.tr(page.cfg_language, "Application sounds:")
+            text: Timers.tr(page.cfg_language, "Application sounds:")
+            checked: true
+            // Applies immediately (unlike the Save button below): the
+            // backend plays add/delete sounds itself, so the switch
+            // must reach it right away.
+            onToggled: {
+                page.api("POST", "/settings", { "ui_sounds_enabled": checked }, function (data) {
+                    page.applyBackendSettings(data);
+                    page.soundsStatus = Timers.tr(page.cfg_language, "Saved");
+                }, function (message) {
+                    page.soundsStatus = message;
+                });
+            }
         }
 
         QQC2.SpinBox {
@@ -425,9 +479,20 @@ KCMUtils.SimpleKCM {
             }
         }
 
-        Kirigami.Separator {
-            Kirigami.FormData.label: Timers.tr(page.cfg_language, "Quick timers")
+        RowLayout {
             Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: ""
+
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.Label {
+                text: Timers.tr(page.cfg_language, "Quick timers")
+                font.bold: true
+            }
+
+            Kirigami.Separator {
+                Layout.fillWidth: true
+            }
         }
 
         RowLayout {
@@ -566,9 +631,20 @@ KCMUtils.SimpleKCM {
             }
         }
 
-        Kirigami.Separator {
-            Kirigami.FormData.label: Timers.tr(page.cfg_language, "Data")
+        RowLayout {
             Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: ""
+
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.Label {
+                text: Timers.tr(page.cfg_language, "Data")
+                font.bold: true
+            }
+
+            Kirigami.Separator {
+                Layout.fillWidth: true
+            }
         }
 
         RowLayout {

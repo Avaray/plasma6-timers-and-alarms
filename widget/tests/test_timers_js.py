@@ -45,6 +45,7 @@ def test_tr_english_and_polish(call):
     assert call("tr", "en", "Timers and Alarms") == "Timers and Alarms"
     assert call("tr", "pl", "Timers and Alarms") == "Timery i alarmy"
     assert call("tr", "pl", "Next timer: %1 — %2", "Pasta", "03:42") == "Najbliższy timer: Pasta — 03:42"
+    assert call("tr", "pl", "Application sounds:") == "Dźwięki aplikacji:"
     assert call("tr", "pl", "Delete all timers") == "Usuń wszystkie timery"
     assert call("tr", "pl", "Are you sure you want to delete all alarms?") == "Czy na pewno chcesz usunąć wszystkie alarmy?"
     # Unknown strings pass through unchanged in both languages.

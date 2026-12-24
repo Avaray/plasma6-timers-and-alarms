@@ -112,6 +112,7 @@ var STRINGS_PL = {
     "Export": "Eksportuj",
     "Exported to %1": "Wyeksportowano do %1",
     "Fade-in:": "Łagodny start:",
+    "Application sounds:": "Dźwięki aplikacji:",
     "Fade-in ramp (s):": "Czas rampy (s):",
     "File:": "Plik:",
     "Immediately": "Natychmiast",
