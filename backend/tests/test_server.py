@@ -165,3 +165,19 @@ def test_state_enriches_alarm_next_at(server, clock):
     call(base, "POST", f"/alarms/{alarm['id']}/toggle", {})
     _, payload = call(base, "GET", "/state")
     assert payload["state"]["alarms"][0]["next_at"] is None
+
+
+def test_sounds_listing(server, tmp_path, monkeypatch):
+    import timers_and_alarms.store as store_module
+
+    sounds_dir = tmp_path / "sounds"
+    sounds_dir.mkdir()
+    (sounds_dir / "bell.wav").write_bytes(b"RIFF")
+    (sounds_dir / "beep.wav").write_bytes(b"RIFF")
+    (sounds_dir / "notes.txt").write_text("x", encoding="utf-8")
+    monkeypatch.setenv("TIMERS_AND_ALARMS_SOUNDS_DIR", str(sounds_dir))
+    monkeypatch.setattr(store_module, "sounds_dirs", lambda: [sounds_dir])
+    base, _app = server
+    status, payload = call(base, "GET", "/sounds")
+    assert status == 200
+    assert payload["sounds"] == ["beep", "bell"]

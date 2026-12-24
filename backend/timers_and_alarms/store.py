@@ -51,6 +51,16 @@ def sounds_dirs() -> list[Path]:
     return dirs
 
 
+def list_sounds() -> list[str]:
+    """Available built-in sound names (unique .wav stems, sorted)."""
+    names: set[str] = set()
+    for directory in sounds_dirs():
+        if directory.is_dir():
+            for path in directory.glob("*.wav"):
+                names.add(path.stem)
+    return sorted(names)
+
+
 def resolve_sound(name: str) -> Path:
     """Resolve a sound name/path: absolute paths pass through, bare names
     are looked up in the known sound directories with a ``.wav`` suffix."""

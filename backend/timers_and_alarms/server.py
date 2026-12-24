@@ -34,7 +34,7 @@ from .model import (
 )
 from .scheduler import FiredEvent, Scheduler
 from .sound import SoundPlayer
-from .store import Store, resolve_sound, validate_settings
+from .store import Store, list_sounds, resolve_sound, validate_settings
 
 log = logging.getLogger(__name__)
 
@@ -712,6 +712,8 @@ def make_handler(app: App):
                     return 200, {"state": app.public_state(), "settings": dict(app.settings)}
             if method == "GET" and parts == ["summary"]:
                 return 200, app.summary()
+            if method == "GET" and parts == ["sounds"]:
+                return 200, {"sounds": list_sounds()}
             if method == "GET" and parts == ["settings"]:
                 return 200, dict(app.settings)
             if method == "POST" and parts == ["settings"]:
