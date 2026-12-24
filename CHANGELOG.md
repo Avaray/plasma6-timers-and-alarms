@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Documented KDE SVG icon colorization (`current-color-scheme`
+  stylesheet requirement) in `docs/PROJECT.md` after repeated
+  notification-icon regressions; refreshed the Notifications section
+  for the D-Bus implementation.
+
 - Notifications use our own stopwatch glyph again, now with the
   `current-color-scheme` stylesheet Breeze symbolic icons carry:
   KDE's icon loader only recolors SVGs containing that style block

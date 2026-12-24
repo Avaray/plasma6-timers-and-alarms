@@ -183,14 +183,54 @@ alarm model above).
 ## Notifications
 
 Exactly one notification per firing: the standard KDE system notification.
-The backend uses `notify-send --wait --action=...` in a worker thread per
-notification and reads the chosen action (`stop`, `ext0`, `ext1`, …) from
-its stdout. Rationale: direct `org.freedesktop.Notifications` calls would
-need a D-Bus main loop just to receive `ActionInvoked`; `notify-send
---wait` gives the same result with stdlib only, and KDE answers it
-natively. The notification contains the item name, its kind
-(timer/alarm/missed), *Stop*, and the extend suggestions above. Closing
-the popup never stops a ringing sound; only *Stop* actions do.
+The backend talks D-Bus directly (`org.freedesktop.Notifications.Notify`
+via Gio) in a worker thread per notification and subscribes to
+`ActionInvoked`/`NotificationClosed` for its own notification id, so
+clicking an action (`stop`, `ext0`, `ext1`, …), clicking the body
+(`default`), or closing/dismissing the notification all acknowledge the
+firing immediately. (`notify-send --wait` is only a fallback when Gio or
+the session bus is unavailable; it sometimes never returns when KDE
+closes the notification, which left firings unacknowledged until a
+client-side timeout.) The notification contains the item name, its kind
+(timer/alarm/missed), *Stop*, and the extend suggestions above.
+Acknowledgement stops a ringing sound. Action buttons are always
+right-aligned by the notification applet itself (a spacer precedes them
+in its layout) — the sending app cannot request left alignment.
+
+### Notification icon and KDE SVG colorization
+
+Notifications (and the About page) use our own stopwatch glyph. Getting
+KDE to tint an SVG to the theme text color took several attempts;
+the mechanism (KF6 `KIconLoaderPrivate::createIconImage`/`processSvg`):
+
+- Colorization happens **only** when the current icon theme has
+  `FollowsColorScheme=true` (Breeze/Breeze-Dark do; hicolor does not).
+- Even then, the loader only replaces the contents of a
+  `<style id="current-color-scheme">` element with the scheme
+  stylesheet (`.ColorScheme-Text`, `.ColorScheme-Highlight`,
+  `.ColorScheme-NeutralText`, `.ColorScheme-PositiveText`,
+  `.ColorScheme-NegativeText` set to the theme palette). It does
+  **not** rewrite `fill="currentColor"` attributes.
+- Therefore a symbolic SVG must contain that style block and reference
+  it via `class="ColorScheme-Text" fill="currentColor"` on its paths.
+  A plain `fill="currentColor"` file (e.g. straight from iconify /
+  game-icons) has no style block for the loader to substitute into and
+  renders **black** in every tinting context — this was the bug.
+- Bake no fixed `fill` into the symbolic file: `processSvg` passes
+  everything else through unchanged, so a fixed color stays fixed.
+- Kirigami mask icons (`isMask: true` + `color`) are the alternative
+  for in-widget icons (tray, popup placeholders, row buttons): they
+  tint by alpha and need no stylesheet. Use masks in QML, the
+  stylesheet approach for theme-resolved icon names (notifications,
+  About, launcher). The full-color app icon for About/launcher is a
+  separate file with a fixed fill; masks ignore fill color anyway.
+- Our files: `package/contents/icons/io.github.avaray.timersandalarms.svg`
+  (full-color app icon, fixed slate fill) and
+  `...-symbolic.svg` (same glyph, `ColorScheme-Text` class +
+  `current-color-scheme` style). `install.sh` installs both into
+  hicolor (`scalable/apps` and `symbolic/apps`) plus light/dark
+  Breeze text-color variants as fallback. Do not "simplify" the
+  symbolic file back to a plain `currentColor` fill.
 
 Notification texts follow the backend `language` setting (`en` default,
 `pl` optional), mirroring the widget's own EN/PL string table.
