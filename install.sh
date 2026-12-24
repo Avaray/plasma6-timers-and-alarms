@@ -44,7 +44,7 @@ sed 's/#4A6FA5/#fcfcfc/' "$ROOT/package/contents/icons/io.github.avaray.timersan
 # Symbolic variant for notifications: KDE tints symbolic icons to the
 # theme, while the app icon above renders our currentColor SVG black.
 mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps"
-cp "$ROOT/package/contents/icons/io.github.avaray.timersandalarms.svg" \
+cp "$ROOT/package/contents/icons/io.github.avaray.timersandalarms-symbolic.svg" \
     "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps/io.github.avaray.timersandalarms-symbolic.svg"
 command -v gtk-update-icon-cache >/dev/null 2>&1 \
     && gtk-update-icon-cache -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor" >/dev/null 2>&1 || true

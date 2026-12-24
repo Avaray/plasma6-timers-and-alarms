@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Notifications use our own stopwatch glyph again, now with the
+  `current-color-scheme` stylesheet Breeze symbolic icons carry:
+  KDE's icon loader only recolors SVGs containing that style block
+  (it substitutes the scheme colors into it), which is why the plain
+  `fill="currentColor"` game-icons file always rendered black.
+
 - Timers/Alarms tabs are an exclusive button group (segmented look);
   the separate switch widget is gone. Quick-timer chips moved below
   the tab buttons. Favorite buttons no longer draw a checked

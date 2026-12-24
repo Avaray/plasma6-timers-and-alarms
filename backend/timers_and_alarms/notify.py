@@ -24,7 +24,7 @@ import time
 log = logging.getLogger(__name__)
 
 APP_NAME = "Timers and Alarms"
-ICON_NAME = "alarm-symbolic"
+ICON_NAME = "io.github.avaray.timersandalarms-symbolic"
 
 
 class NotifyError(RuntimeError):
