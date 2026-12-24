@@ -1,0 +1,70 @@
+# ⏰ Timers and Alarms (KDE Plasma 6)
+
+Multiple independent **timers** and **alarms** for KDE Plasma 6, built as a
+panel/tray widget backed by a small local Python service. The widget is only
+an interface: timers and alarms live in the backend, so they keep working
+when the popup is closed, `plasmashell` restarts, or the widget is removed
+from the panel.
+
+- **Timers**: many at once, named timers, pause/resume, reset, edit,
+  duplicate, add time, per-timer sound.
+- **Alarms**: one-shot (date + time) and repeating (daily, weekdays,
+  weekends, custom weekdays), per-alarm sound, extend without touching the
+  regular schedule.
+- **Quick timers**: preset chips on top of the popup (1 min, 5 min, …),
+  fully configurable in settings.
+- **Terminal control**: the same backend serves a CLI, so widget and
+  terminal always see one shared state.
+- **One system notification** per firing, with *Stop* and extend actions
+  scaled to the timer size — no second, widget-made notification.
+
+Reliability is the main design goal: the backend is a `systemd --user`
+service, persists state atomically, recomputes the next event from the
+system clock on every tick, and reports events missed while the machine was
+asleep. Full design: [docs/PROJECT.md](docs/PROJECT.md).
+
+- Author: **Dawid Wasowski**
+- Target: **KDE Plasma 6 or newer** (no Plasma 5 support)
+- Status: initial skeleton — backend and widget UI are being built
+  stage by stage (see the roadmap in `docs/PROJECT.md`)
+
+## Install
+
+Requirements: KDE Plasma 6, Python ≥ 3.11, `git`.
+
+```bash
+git clone https://github.com/Avaray/plasma6-timers-and-alarms.git
+cd plasma6-timers-and-alarms
+./install.sh
+```
+
+`install.sh` installs the backend/CLI to `~/.local/bin`, the
+`systemd --user` service, and the widget via `kpackagetool6`. Afterwards add
+**Timers and Alarms** to a panel or enable it in the system tray entries.
+
+For UI-only testing during development:
+
+```bash
+plasmoidviewer -a package
+```
+
+## Development
+
+```bash
+scripts/dev.sh test         # backend tests
+scripts/dev.sh widget-test  # headless QML/JS tests
+scripts/dev.sh lint         # static analysis
+```
+
+## Uninstall
+
+```bash
+./uninstall.sh
+```
+
+User data in `~/.config/timers-and-alarms` and
+`~/.local/share/timers-and-alarms` is kept by default.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
