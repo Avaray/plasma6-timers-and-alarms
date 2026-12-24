@@ -201,7 +201,10 @@ def serve() -> int:
     stop = threading.Event()
 
     def _handle_signal(_signum, _frame):
+        # serve_forever() blocks the main thread, so shutdown must come from
+        # another thread; otherwise systemd has to SIGKILL us after 90 s.
         stop.set()
+        threading.Thread(target=server.shutdown, daemon=True).start()
 
     signal.signal(signal.SIGTERM, _handle_signal)
     signal.signal(signal.SIGINT, _handle_signal)
