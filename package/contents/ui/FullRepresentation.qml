@@ -255,7 +255,7 @@ ColumnLayout {
 
         QQC2.Button {
             text: Timers.tr(full.language, "Add timer")
-            icon.name: "list-add"
+            icon.name: "timers-add-time-symbolic"
             onClicked: full.submitTimer()
         }
     }
@@ -294,7 +294,7 @@ ColumnLayout {
 
         QQC2.Button {
             text: Timers.tr(full.language, "Add alarm")
-            icon.name: "list-add"
+            icon.name: "timers-add-time-symbolic"
             onClicked: full.submitAlarm()
         }
     }
@@ -374,9 +374,10 @@ ColumnLayout {
                         width: 8
                         height: 8
                         radius: 4
-                        color: modelData.status === "running" ? "#49C949"
-                            : modelData.status === "ringing" ? Kirigami.Theme.negativeTextColor
-                            : Kirigami.Theme.neutralTextColor
+                        color: modelData.status === "running" ? "#6EE06E"
+                            : modelData.status === "paused" ? "#E6C229"
+                            : modelData.status === "ringing" ? "#EE5B5B"
+                            : Kirigami.Theme.textColor
                     }
 
                     Item {
@@ -398,6 +399,11 @@ ColumnLayout {
                         text: Timers.formatRemaining(modelData.remainingSeconds)
                     }
 
+                    Item {
+                        Layout.preferredWidth: Kirigami.Units.smallSpacing
+                        implicitHeight: 1
+                    }
+
                     QQC2.Label {
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 3.4
                         elide: Text.ElideRight
@@ -413,7 +419,7 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: modelData.favorite ? "favorite" : "nonfavorite"
+                        icon.name: modelData.favorite ? "timers-favorite-symbolic" : "timers-favorite-outline-symbolic"
                         checkable: true
                         checked: modelData.favorite
                         Accessible.name: modelData.favorite
@@ -423,7 +429,7 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: modelData.status === "running" ? "media-playback-pause" : "media-playback-start"
+                        icon.name: modelData.status === "running" ? "timers-pause-symbolic" : "timers-play-symbolic"
                         visible: modelData.status !== "disabled"
                         onClicked: {
                             if (modelData.status === "running") {
@@ -442,19 +448,19 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "document-edit"
+                        icon.name: "timers-edit-symbolic"
                         Accessible.name: Timers.tr(full.language, "Edit timer")
                         onClicked: full.openEditTimer(modelData)
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "edit-copy"
+                        icon.name: "timers-clone-symbolic"
                         Accessible.name: Timers.tr(full.language, "Duplicate")
                         onClicked: full.duplicateTimerRequested(modelData.id)
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "list-remove"
+                        icon.name: "timers-subtract-time-symbolic"
                         Accessible.name: Timers.tr(full.language, "Subtract 5 min")
                         onClicked: subtractTimeMenu.popup()
 
@@ -479,7 +485,7 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "list-add"
+                        icon.name: "timers-add-time-symbolic"
                         Accessible.name: Timers.tr(full.language, "Add 5 min")
                         onClicked: addTimeMenu.popup()
 
@@ -504,7 +510,7 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "edit-delete"
+                        icon.name: "timers-delete-symbolic"
                         Accessible.name: Timers.tr(full.language, "Delete")
                         onClicked: full.deleteTimerRequested(modelData.id)
                     }
@@ -605,7 +611,7 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: modelData.favorite ? "favorite" : "nonfavorite"
+                        icon.name: modelData.favorite ? "timers-favorite-symbolic" : "timers-favorite-outline-symbolic"
                         checkable: true
                         checked: modelData.favorite
                         Accessible.name: modelData.favorite
@@ -625,19 +631,19 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "document-edit"
+                        icon.name: "timers-edit-symbolic"
                         Accessible.name: Timers.tr(full.language, "Edit alarm")
                         onClicked: full.openEditAlarm(modelData)
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "edit-copy"
+                        icon.name: "timers-clone-symbolic"
                         Accessible.name: Timers.tr(full.language, "Duplicate")
                         onClicked: full.duplicateAlarmRequested(modelData.id)
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "list-remove"
+                        icon.name: "timers-subtract-time-symbolic"
                         Accessible.name: Timers.tr(full.language, "Subtract 5 min")
                         onClicked: subtractSnoozeMenu.popup()
 
@@ -662,7 +668,7 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "list-add"
+                        icon.name: "timers-add-time-symbolic"
                         Accessible.name: Timers.tr(full.language, "Add 5 min")
                         onClicked: snoozeMenu.popup()
 
@@ -687,7 +693,7 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "edit-delete"
+                        icon.name: "timers-delete-symbolic"
                         Accessible.name: Timers.tr(full.language, "Delete")
                         onClicked: full.deleteAlarmRequested(modelData.id)
                     }

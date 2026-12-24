@@ -74,6 +74,12 @@ User data in `~/.config/timers-and-alarms` and
 
 - Tray icon: Stopwatch from [game-icons](https://game-icons.net/) by
   Delapouite, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- Row action icons (installed into the icon theme as symbolic icons so
+  KDE tints them to the theme): add/remove circle, pause, copy-all and
+  favorite outline from Material Symbols/Icons by Google (Apache 2.0);
+  heart from Pajamas by GitLab (MIT); trash from Coolicons (MIT); play
+  from Ionicons (MIT); edit from Icon Park Solid by ByteDance
+  (Apache 2.0).
 
 ## License
 

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Custom row action icons (add/remove time, pause/play, edit, clone,
+  delete, favorite heart), installed into the icon theme as symbolic
+  icons so KDE tints them to the theme; credits in `README.md`.
+- Status dots reuse the energy-monitor palette (green/yellow/red);
+  finished timers use the default text color instead of the
+  orange-tinted neutral color. More air between the countdown and
+  status columns.
+- App icon in notifications/About is now a deeper solid slate with
+  explicit full opacity (the mid-gray tone looked washed out).
+
 - Full-color app icon (fixed slate fill, readable on light and dark
   backgrounds) for notifications and the About page; the notification
   applet does not tint symbolic icons, so the theme-symbolic glyph
