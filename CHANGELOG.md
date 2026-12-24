@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Empty-list placeholders now fill the available height (with a
+  minimum), like the lists themselves, so the popup keeps its height
+  and the tab/chip areas stay at their natural height.
+- Alarm toggle glyph mirror-flips when disabled (knob left), with a
+  short animation.
+
 - Alarm enable/disable uses the Ionicons toggle glyph: success green
   when enabled, dimmed theme gray when disabled.
 - Ship the test UI sound `chrono-fretless-t2.wav` (user-provided) as

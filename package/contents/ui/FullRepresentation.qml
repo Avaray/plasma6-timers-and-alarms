@@ -319,8 +319,8 @@ ColumnLayout {
 
     Item {
         Layout.fillWidth: true
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 6
-        Layout.maximumHeight: Kirigami.Units.gridUnit * 6
+        Layout.fillHeight: true
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 6
         visible: full.online && full.currentTab === "timers" && full.timerRows.length === 0
 
         Column {
@@ -585,8 +585,8 @@ ColumnLayout {
 
     Item {
         Layout.fillWidth: true
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 6
-        Layout.maximumHeight: Kirigami.Units.gridUnit * 6
+        Layout.fillHeight: true
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 6
         visible: full.online && full.currentTab === "alarms" && full.alarmRows.length === 0
 
         Column {
@@ -697,6 +697,13 @@ ColumnLayout {
                             source: Qt.resolvedUrl("../icons/actions/timers-toggle-symbolic.svg")
                             isMask: true
                             color: modelData.enabled ? "#6EE06E" : Kirigami.Theme.disabledTextColor
+                            scale: modelData.enabled ? 1 : -1
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: 180
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
                         }
                         onClicked: full.alarmActionRequested(modelData.id, "toggle", {})
                         Accessible.name: modelData.enabled
