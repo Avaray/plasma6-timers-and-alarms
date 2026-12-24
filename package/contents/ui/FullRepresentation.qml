@@ -48,8 +48,13 @@ ColumnLayout {
     readonly property var timers: stateData && stateData.timers ? stateData.timers : []
     readonly property var alarms: stateData && stateData.alarms ? stateData.alarms : []
     readonly property var presets: stateData && stateData.presets ? stateData.presets : []
-    readonly property var timerRows: Timers.buildTimerRows(full.timers, full.nowSeconds)
+    // No nowSeconds here: the row model must not rebuild every second
+    // (delegate churn + scroll resets with many timers). Delegates
+    // compute their countdown live from full.nowSeconds instead.
+    readonly property var timerRows: Timers.buildTimerRows(full.timers)
     readonly property var alarmRows: Timers.buildAlarmRows(full.alarms)
+    readonly property int activeTimerCount: Timers.countActiveRows(full.timerRows)
+    readonly property int activeAlarmCount: Timers.countActiveRows(full.alarmRows)
     readonly property var quickPresets: Timers.enabledPresets(full.presets)
 
     // Shared chunkier padding/height for buttons and inputs, so the
@@ -233,7 +238,7 @@ ColumnLayout {
         visible: full.online
 
         QQC2.Button {
-            text: Timers.tr(full.language, "Timers")
+            text: full.activeTimerCount > 0 ? Timers.tr(full.language, "Timers (%1)", full.activeTimerCount) : Timers.tr(full.language, "Timers")
             leftPadding: full.controlPaddingH
             rightPadding: full.controlPaddingH
             topPadding: full.controlPaddingV
@@ -246,7 +251,7 @@ ColumnLayout {
         }
 
         QQC2.Button {
-            text: Timers.tr(full.language, "Alarms")
+            text: full.activeAlarmCount > 0 ? Timers.tr(full.language, "Alarms (%1)", full.activeAlarmCount) : Timers.tr(full.language, "Alarms")
             leftPadding: full.controlPaddingH
             rightPadding: full.controlPaddingH
             topPadding: full.controlPaddingV
@@ -318,7 +323,7 @@ ColumnLayout {
         QQC2.TextField {
             id: timerNameField
             Layout.fillWidth: true
-            placeholderText: Timers.tr(full.language, "Name (blank = generated)")
+            placeholderText: Timers.tr(full.language, "Name (optional)")
             leftPadding: full.controlPaddingH
             rightPadding: full.controlPaddingH
             topPadding: full.controlPaddingV
@@ -379,7 +384,7 @@ ColumnLayout {
         QQC2.TextField {
             id: alarmNameField
             Layout.fillWidth: true
-            placeholderText: Timers.tr(full.language, "Name (blank = generated)")
+            placeholderText: Timers.tr(full.language, "Name (optional)")
             leftPadding: full.controlPaddingH
             rightPadding: full.controlPaddingH
             topPadding: full.controlPaddingV
@@ -503,6 +508,8 @@ ColumnLayout {
                 required property var modelData
                 required property int index
 
+                readonly property var liveRemaining: Timers.timerRemaining({ "status": modelData.status, "ends_at": modelData.endsAt, "remaining_seconds": modelData.remainingSecondsRaw }, full.nowSeconds)
+
                 width: timerList.width
                 height: Kirigami.Units.gridUnit * 2
                 color: index % 2 === 1
@@ -520,9 +527,9 @@ ColumnLayout {
                         width: 8
                         height: 8
                         radius: 4
-                        color: modelData.status === "running" ? "#6EE06E"
-                            : modelData.status === "paused" ? "#E6C229"
-                            : modelData.status === "ringing" ? "#EE5B5B"
+                        color: modelData.status === "running" ? Timers.COLOR_SUCCESS
+                            : modelData.status === "paused" ? Timers.COLOR_WARNING
+                            : modelData.status === "ringing" ? Timers.COLOR_ERROR
                             : Kirigami.Theme.textColor
                     }
 
@@ -541,8 +548,8 @@ ColumnLayout {
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 4
                         horizontalAlignment: Text.AlignRight
                         font.bold: true
-                        opacity: modelData.remainingSeconds !== null ? 1.0 : 0.0
-                        text: Timers.formatRemaining(modelData.remainingSeconds)
+                        opacity: liveRemaining !== null ? 1.0 : 0.0
+                        text: Timers.formatRemaining(liveRemaining)
                     }
 
                     Item {
@@ -555,11 +562,11 @@ ColumnLayout {
                         elide: Text.ElideRight
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
                         // Same palette as the energy monitor bars:
-                        // running #6EE06E, paused (warning) #E6C229,
-                        // ringing (error) #EE5B5B.
-                        color: modelData.status === "running" ? "#6EE06E"
-                            : modelData.status === "paused" ? "#E6C229"
-                            : modelData.status === "ringing" ? "#EE5B5B"
+                        // running (success), paused (warning),
+                        // ringing (error) -- see COLOR_* in timers.js.
+                        color: modelData.status === "running" ? Timers.COLOR_SUCCESS
+                            : modelData.status === "paused" ? Timers.COLOR_WARNING
+                            : modelData.status === "ringing" ? Timers.COLOR_ERROR
                             : Kirigami.Theme.textColor
                         text: Timers.statusLabel(full.language, modelData.status)
                     }
@@ -786,8 +793,8 @@ ColumnLayout {
                         width: 8
                         height: 8
                         radius: 4
-                        color: modelData.ringing ? "#EE5B5B"
-                            : modelData.enabled ? "#6EE06E"
+                        color: modelData.ringing ? Timers.COLOR_ERROR
+                            : modelData.enabled ? Timers.COLOR_SUCCESS
                             : Kirigami.Theme.textColor
                     }
 
@@ -806,7 +813,7 @@ ColumnLayout {
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 3
                         horizontalAlignment: Text.AlignRight
                         font.bold: true
-                        color: modelData.ringing ? "#EE5B5B" : Kirigami.Theme.textColor
+                        color: modelData.ringing ? Timers.COLOR_ERROR : Kirigami.Theme.textColor
                         text: modelData.enabled && modelData.nextAt !== null
                             ? Timers.formatClock(modelData.nextAt, full.nowSeconds)
                             : modelData.time
@@ -834,7 +841,7 @@ ColumnLayout {
                             implicitHeight: Kirigami.Units.iconSizes.smallMedium
                             source: Qt.resolvedUrl("../icons/actions/timers-toggle-symbolic.svg")
                             isMask: true
-                            color: modelData.enabled ? "#6EE06E" : Kirigami.Theme.disabledTextColor
+                            color: modelData.enabled ? Timers.COLOR_SUCCESS : Kirigami.Theme.disabledTextColor
                             scale: modelData.enabled ? 1 : -1
                             Behavior on scale {
                                 NumberAnimation {

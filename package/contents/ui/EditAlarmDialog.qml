@@ -84,7 +84,7 @@ QQC2.Dialog {
             spacing: Kirigami.Units.smallSpacing
 
             QQC2.Label {
-                text: Timers.tr(dialog.language, "Name (blank = generated)")
+                text: Timers.tr(dialog.language, "Name (optional)")
             }
 
             QQC2.TextField {

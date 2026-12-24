@@ -16,6 +16,7 @@ var STRINGS_PL = {
     "Add alarm": "Dodaj alarm",
     "Add timer": "Dodaj timer",
     "Alarms": "Alarmy",
+    "Alarms (%1)": "Alarmy (%1)",
     "Alarm": "Alarm",
     "Active timers: %1": "Aktywne timery: %1",
     "Active alarms: %1": "Aktywne alarmy: %1",
@@ -45,7 +46,6 @@ var STRINGS_PL = {
     "in %1": "za %1",
     "Invalid time, expected HH:MM": "Nieprawidłowa godzina, oczekiwano GG:MM",
     "Invalid time, expected HH:MM or HH": "Nieprawidłowa godzina, oczekiwano GG:MM lub GG",
-    "Name (blank = generated)": "Nazwa (puste = losowana)",
     "Language:": "Język:",
     "Name (optional)": "Nazwa (opcjonalnie)",
     "Next alarm: %1 — %2": "Najbliższy alarm: %1 — %2",
@@ -101,6 +101,7 @@ var STRINGS_PL = {
     "Stop ringing": "Przestań dzwonić",
     "Time (HH:MM)": "Godzina (GG:MM)",
     "Timers": "Timery",
+    "Timers (%1)": "Timery (%1)",
     "Timers and Alarms": "Timery i alarmy",
     "Timed out waiting for backend": "Przekroczono czas oczekiwania na backend",
     "Add preset": "Dodaj preset",
@@ -169,6 +170,15 @@ function isNumber(value) {
 function pad2(value) {
     return ("0" + value).slice(-2);
 }
+
+// The three basic status colors used across the widget UI. Single source
+// of truth: QML references these names instead of repeating hex values.
+//   COLOR_SUCCESS - active/running/enabled (green)
+//   COLOR_WARNING - paused (yellow)
+//   COLOR_ERROR   - ringing (red)
+var COLOR_SUCCESS = "#6EE06E";
+var COLOR_WARNING = "#E6C229";
+var COLOR_ERROR = "#EE5B5B";
 
 // Seconds -> "MM:SS" under an hour, "H:MM:SS" above. Negative/missing -> "--:--".
 function formatRemaining(seconds) {
@@ -243,7 +253,12 @@ function timerRemaining(timer, nowSeconds) {
 var TIMER_STATUS_ORDER = { running: 0, paused: 1, ringing: 2, done: 3, disabled: 4 };
 
 // Timers enriched with display fields, sorted: running first (soonest
-// deadline first), then the rest by remaining time.
+// deadline first), then the rest by remaining time. The widget calls
+// this WITHOUT nowSeconds so the row model does not rebuild every
+// second (that destroyed delegate items and reset scroll position);
+// delegates compute the live countdown from full.nowSeconds instead
+// (remainingSecondsRaw + endsAt). Passing nowSeconds still fills
+// remainingSeconds directly (used by tests).
 function buildTimerRows(timers, nowSeconds) {
     if (!Array.isArray(timers)) {
         return [];
@@ -255,7 +270,8 @@ function buildTimerRows(timers, nowSeconds) {
             status: timer.status,
             sound: timer.sound || "",
             icon: timer.icon || "",
-            remainingSeconds: timerRemaining(timer, nowSeconds),
+            remainingSeconds: isNumber(nowSeconds) ? timerRemaining(timer, nowSeconds) : null,
+            remainingSecondsRaw: isNumber(timer.remaining_seconds) ? timer.remaining_seconds : null,
             durationSeconds: timer.duration_seconds || 0,
             favorite: timer.favorite === true,
             group: (timer.status === "done" || timer.status === "disabled") ? "done" : "active",
@@ -268,8 +284,8 @@ function buildTimerRows(timers, nowSeconds) {
         if (oa !== ob) {
             return oa - ob;
         }
-        var ka = a.endsAt !== null ? a.endsAt : (a.remainingSeconds !== null ? a.remainingSeconds : Infinity);
-        var kb = b.endsAt !== null ? b.endsAt : (b.remainingSeconds !== null ? b.remainingSeconds : Infinity);
+        var ka = a.endsAt !== null ? a.endsAt : (a.remainingSecondsRaw !== null ? a.remainingSecondsRaw : (a.remainingSeconds !== null ? a.remainingSeconds : Infinity));
+        var kb = b.endsAt !== null ? b.endsAt : (b.remainingSecondsRaw !== null ? b.remainingSecondsRaw : (b.remainingSeconds !== null ? b.remainingSeconds : Infinity));
         return ka - kb;
     });
     return rows;
@@ -317,6 +333,33 @@ function enabledPresets(presets) {
     }
     return presets.filter(function (p) { return p.enabled === true; })
         .sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+}
+
+// Green tray icon state: any active timer, any enabled alarm, or an
+// alarm ringing unacknowledged (a fired one-shot alarm is disabled but
+// stays ringing until acknowledged).
+function hasActiveSummary(summary) {
+    if (!summary) {
+        return false;
+    }
+    return (summary.active_timers || 0) > 0
+        || (summary.active_alarms || 0) > 0
+        || (summary.ringing_alarms || 0) > 0;
+}
+
+// Number of rows in the "active" group (running/paused/ringing timers,
+// enabled or ringing alarms); shown on the tab buttons.
+function countActiveRows(rows) {
+    if (!Array.isArray(rows)) {
+        return 0;
+    }
+    var count = 0;
+    for (var i = 0; i < rows.length; ++i) {
+        if (rows[i].group === "active") {
+            count++;
+        }
+    }
+    return count;
 }
 
 function presetLabel(preset) {

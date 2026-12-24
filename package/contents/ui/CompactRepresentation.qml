@@ -1,11 +1,13 @@
 /*
-    Tray icon: stopwatch glyph. Green while a timer is active or an alarm
-    is ringing unacknowledged; theme text color otherwise.
+    Tray icon: stopwatch glyph. Green while a timer is active, an alarm
+    is set, or an alarm is ringing unacknowledged; theme color otherwise.
 */
 import QtQuick
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
+
+import "../code/timers.js" as Timers
 
 Item {
     id: compact
@@ -27,7 +29,7 @@ Item {
         isMask: true
         // Green while anything is active (like the energy monitor's bars);
         // theme text color otherwise, matching the other tray icons.
-        color: compact.hasActive ? "#6EE06E" : Kirigami.Theme.textColor
+        color: compact.hasActive ? Timers.COLOR_SUCCESS : Kirigami.Theme.textColor
     }
 
     MouseArea {

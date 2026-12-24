@@ -90,6 +90,15 @@ def test_build_timer_rows_sorting_and_remaining(call):
     assert call("buildTimerRows", [{"id": "x", "name": "", "status": "running", "duration_seconds": 600, "ends_at": now + 600}], now)[0]["durationSeconds"] == 600
     assert by_id["pause1"]["remainingSeconds"] == 42
     assert by_id["done1"]["remainingSeconds"] is None
+    # Without nowSeconds (the widget path): remainingSeconds stays null
+    # and delegates compute live values from endsAt/remainingSecondsRaw,
+    # so the row model does not rebuild every second.
+    live_rows = call("buildTimerRows", [{"id": "r", "name": "Run", "status": "running", "duration_seconds": 600, "ends_at": now + 600}, {"id": "p", "name": "Pause", "status": "paused", "duration_seconds": 180, "remaining_seconds": 42}])
+    by_live = {r["id"]: r for r in live_rows}
+    assert by_live["r"]["remainingSeconds"] is None and by_live["r"]["endsAt"] == now + 600
+    assert by_live["p"]["remainingSeconds"] is None and by_live["p"]["remainingSecondsRaw"] == 42
+    assert call("timerRemaining", {"status": "running", "ends_at": now + 600, "remaining_seconds": None}, now + 60) == 540
+    assert call("timerRemaining", {"status": "paused", "ends_at": None, "remaining_seconds": 42}, now + 60) == 42
 
 
 def test_build_alarm_rows_sorting(call):
@@ -114,6 +123,58 @@ def test_enabled_presets_filter_order_and_label(call):
     assert [p["id"] for p in enabled] == ["a", "b"]
     assert call("presetLabel", enabled[0]) == "Tea"
     assert call("presetLabel", enabled[1]) == "05:00"
+
+
+@pytest.mark.parametrize(
+    ("summary", "expected"),
+    [
+        (None, False),
+        ({}, False),
+        ({"active_timers": 0, "active_alarms": 0, "ringing_alarms": 0}, False),
+        ({"active_timers": 1}, True),
+        ({"active_alarms": 2}, True),
+        ({"ringing_alarms": 1}, True),
+        ({"active_timers": 0, "active_alarms": 0, "ringing_alarms": 1}, True),
+    ],
+)
+def test_has_active_summary(call, summary, expected):
+    assert call("hasActiveSummary", summary) is expected
+
+
+def test_status_color_constants_are_single_source():
+    # The three basic status colors live only as named constants in
+    # timers.js; QML must reference them instead of repeating hex values.
+    package = Path(__file__).resolve().parents[2] / "package" / "contents"
+    js_text = (package / "code" / "timers.js").read_text(encoding="utf-8")
+    assert 'var COLOR_SUCCESS = "#6EE06E";' in js_text
+    assert 'var COLOR_WARNING = "#E6C229";' in js_text
+    assert 'var COLOR_ERROR = "#EE5B5B";' in js_text
+    for qml in (package / "ui").glob("*.qml"):
+        text = qml.read_text(encoding="utf-8")
+        for hex_value in ("#6EE06E", "#E6C229", "#EE5B5B"):
+            assert hex_value not in text, f"{hex_value} hardcoded in {qml.name}; use COLOR_* from timers.js"
+
+
+def test_count_active_rows(call):
+    now = 1_700_000_000
+    timers = [
+        {"id": "run", "name": "Run", "status": "running", "duration_seconds": 60, "ends_at": now + 60},
+        {"id": "pause", "name": "Pause", "status": "paused", "duration_seconds": 60, "remaining_seconds": 30},
+        {"id": "ring", "name": "Ring", "status": "ringing", "duration_seconds": 60},
+        {"id": "done", "name": "Done", "status": "done", "duration_seconds": 60},
+        {"id": "off", "name": "Off", "status": "disabled", "duration_seconds": 60},
+    ]
+    assert call("countActiveRows", call("buildTimerRows", timers, now)) == 3
+    alarms = [
+        {"id": "on", "name": "On", "time": "07:30", "repeat": "daily", "enabled": True},
+        {"id": "ring", "name": "Ring", "time": "07:30", "repeat": "daily", "enabled": False, "ringing": True},
+        {"id": "off", "name": "Off", "time": "07:30", "repeat": "daily", "enabled": False},
+    ]
+    assert call("countActiveRows", call("buildAlarmRows", alarms)) == 2
+    assert call("countActiveRows", []) == 0
+    assert call("countActiveRows", None) == 0
+    assert call("tr", "pl", "Timers (%1)", 3) == "Timery (3)"
+    assert call("tr", "pl", "Alarms (%1)", 0) == "Alarmy (0)"
 
 
 def test_status_label(call):

@@ -270,6 +270,15 @@ manager in settings.
 
 ## Widget UI
 
+Status colors (the three basic colors, single source of truth in
+`package/contents/code/timers.js` as `COLOR_SUCCESS` / `COLOR_WARNING` /
+`COLOR_ERROR`; QML references the names, never the hex values):
+
+- **success** — `#6EE06E` (green): running timer, enabled/set alarm,
+  green tray icon.
+- **warning** — `#E6C229` (yellow): paused timer.
+- **error** — `#EE5B5B` (red): ringing timer/alarm.
+
 - Tray icon: author SVG (placeholder theme icon until delivered). The icon
   reflects state (active timer/alarm present); an active-count badge is
   optional later work — a plain overlay label in the compact
