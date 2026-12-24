@@ -13,7 +13,8 @@ systemctl --user daemon-reload 2>/dev/null || true
 rm -f "$HOME/.local/bin/timers-and-alarms"
 rm -rf "$SHARE/backend" "$SHARE/sounds"
 rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/io.github.avaray.timersandalarms.svg" \
-      "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps/io.github.avaray.timersandalarms-symbolic.svg"
+      "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps/io.github.avaray.timersandalarms-symbolic.svg" \
+      "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/actions/"timers-*-symbolic.svg
 
 if command -v kpackagetool6 >/dev/null 2>&1; then
     kpackagetool6 --type Plasma/Applet --remove io.github.avaray.timersandalarms || true
