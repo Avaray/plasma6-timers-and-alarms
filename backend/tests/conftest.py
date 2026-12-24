@@ -43,7 +43,10 @@ def state() -> State:
 
 @pytest.fixture()
 def settings() -> dict:
-    return dict(DEFAULT_SETTINGS)
+    # Tests must never emit audio: silence the UI add/delete sounds
+    # (their product defaults play chrono-fretless-t2.wav). Tests that
+    # exercise UI sounds stub the player and set them explicitly.
+    return {**DEFAULT_SETTINGS, "ui_add_sound": "", "ui_delete_sound": ""}
 
 
 @pytest.fixture()
