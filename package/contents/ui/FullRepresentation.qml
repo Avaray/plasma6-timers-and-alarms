@@ -379,6 +379,11 @@ ColumnLayout {
                             : Kirigami.Theme.neutralTextColor
                     }
 
+                    Item {
+                        Layout.preferredWidth: Kirigami.Units.smallSpacing
+                        implicitHeight: 1
+                    }
+
                     QQC2.Label {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
@@ -386,12 +391,16 @@ ColumnLayout {
                     }
 
                     QQC2.Label {
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * 4
+                        horizontalAlignment: Text.AlignRight
                         font.bold: true
-                        visible: modelData.remainingSeconds !== null
+                        opacity: modelData.remainingSeconds !== null ? 1.0 : 0.0
                         text: Timers.formatRemaining(modelData.remainingSeconds)
                     }
 
                     QQC2.Label {
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * 3.4
+                        elide: Text.ElideRight
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
                         // Same palette as the energy monitor bars:
                         // running #6EE06E, paused (warning) #E6C229,
@@ -570,6 +579,8 @@ ColumnLayout {
                     }
 
                     QQC2.Label {
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * 3
+                        horizontalAlignment: Text.AlignRight
                         font.bold: true
                         color: modelData.ringing ? "#EE5B5B" : Kirigami.Theme.textColor
                         text: modelData.enabled && modelData.nextAt !== null
@@ -578,9 +589,11 @@ ColumnLayout {
                     }
 
                     QQC2.Label {
-                        opacity: 0.75
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * 4.6
+                        horizontalAlignment: Text.AlignRight
+                        elide: Text.ElideRight
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
-                        visible: modelData.enabled && modelData.nextAt !== null && !modelData.ringing
+                        opacity: (modelData.enabled && modelData.nextAt !== null && !modelData.ringing) ? 0.75 : 0.0
                         text: Timers.tr(full.language, "in %1", Timers.formatRemaining(Math.max(0, Math.round(modelData.nextAt - full.nowSeconds))))
                     }
 
