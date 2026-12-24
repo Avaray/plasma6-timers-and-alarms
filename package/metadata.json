@@ -11,7 +11,7 @@
         "Copyright": "Copyright (C) 2026 Dawid Wasowski",
         "Description": "Multiple timers and alarms with quick timers, sounds and system notifications, backed by a local service",
         "EnabledByDefault": true,
-        "Icon": "io.github.avaray.timersandalarms",
+        "Icon": "io.github.avaray.timersandalarms-symbolic",
         "Id": "io.github.avaray.timersandalarms",
         "License": "MIT",
         "Name": "Timers and Alarms",

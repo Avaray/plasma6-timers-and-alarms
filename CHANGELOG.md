@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Applet metadata icon now points at the symbolic variant, so the
+  About page (and launcher/picker) icon is tinted with the theme text
+  color instead of the fixed slate fill.
+
+- Alarm on/off button now uses the Meteor Icons power glyph (success
+  color when enabled, disabled gray otherwise) instead of the toggle
+  glyph.
+
 - Fixed list lag/scroll jumps with many timers: the timer row model no
   longer rebuilds every second (delegates compute the countdown live
   from the clock), and identical state payloads are no longer
