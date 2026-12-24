@@ -136,6 +136,7 @@ class Scheduler:
         is_one_shot = alarm.repeat == "once"
         if is_one_shot:
             alarm.enabled = False
+        alarm.ringing = True
         self.state.record_event("alarm", alarm.id, alarm.name, occurrence, missed=missed)
         return FiredEvent(
             kind="alarm",

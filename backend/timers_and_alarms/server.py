@@ -417,6 +417,7 @@ class App:
                 alarm.last_fired_key = ""
             else:
                 raise ApiError(404, f"unknown alarm action: {action}")
+            alarm.ringing = False  # any row action acknowledges a ringing alarm
             self.save_state()
             return alarm
 
@@ -427,6 +428,7 @@ class App:
             copy.id = new_id()
             copy.snooze_until = None
             copy.last_fired_key = ""
+            copy.ringing = False
             copy.created_at = self.now_fn()
             self.state.alarms.append(copy)
             self.save_state()
@@ -629,6 +631,7 @@ class App:
                 "next_alarm": ({"id": next_alarm.id, "name": next_alarm.name, "at": next_alarm_at} if next_alarm else None),
                 "active_timers": active_timers,
                 "active_alarms": len(enabled_alarms),
+                "ringing_alarms": sum(1 for a in self.state.alarms if a.ringing),
             }
 
     def test_sound(self, payload: dict) -> None:
@@ -684,10 +687,11 @@ class App:
         except notify_module.NotifyError as exc:
             log.warning("notification failed: %s", exc)
             return
-        if chosen:
-            self.handle_action(event, chosen, suggestions)
+        # Any completion acknowledges the firing: an action button, a
+        # click on the notification body, or dismissing it (chosen None).
+        self.handle_action(event, chosen, suggestions)
 
-    def handle_action(self, event: FiredEvent, action: str, suggestions: list[int]) -> None:
+    def handle_action(self, event: FiredEvent, action: str | None, suggestions: list[int]) -> None:
         with self.lock:
             self.player.stop()
             now = self.now_fn()
@@ -696,7 +700,7 @@ class App:
                     timer = self.state.timer_by_id(event.item_id)
                 except KeyError:
                     return
-                if action == "stop":
+                if action == "stop" or action is None:
                     if timer.status == "ringing":
                         timer.status = "done"
                         timer.ends_at = None
@@ -712,7 +716,8 @@ class App:
                     alarm = self.state.alarm_by_id(event.item_id)
                 except KeyError:
                     return
-                if action.startswith("ext"):
+                alarm.ringing = False
+                if action is not None and action.startswith("ext"):
                     seconds = suggestions[int(action[3:])]
                     alarm.snooze_until = now + seconds
                     alarm.enabled = True

@@ -253,3 +253,39 @@ def test_alarm_favorite_flag_and_negative_snooze(server, clock):
     call(base, "POST", f"/alarms/{alarm['id']}/extend", {"duration_seconds": -60})
     events = app.tick_once()
     assert len(events) == 1 and events[0].kind == "alarm"
+
+
+def test_alarm_ringing_until_notification_acknowledged(server, clock):
+    base, app = server
+    _, alarm = call(base, "POST", "/alarms", {"name": "Wake", "time": "07:30", "repeat": "daily", "timezone": "Europe/Warsaw"})
+    call(base, "POST", f"/alarms/{alarm['id']}/extend", {"duration_seconds": -60})
+    events = app.tick_once()
+    assert len(events) == 1
+    _, payload = call(base, "GET", "/summary")
+    assert payload["ringing_alarms"] == 1
+    assert app.state.alarms[0].ringing is True
+    # Clicking/dismissing the notification acknowledges the alarm.
+    app.handle_action(events[0], None, [])
+    assert app.state.alarms[0].ringing is False
+    _, payload = call(base, "GET", "/summary")
+    assert payload["ringing_alarms"] == 0
+
+
+def test_timer_notification_click_stops_ringing(server, clock):
+    base, app = server
+    _, timer = call(base, "POST", "/timers", {"name": "Short", "duration_seconds": 60})
+    call(base, "POST", f"/timers/{timer['id']}/extend", {"duration_seconds": -120})
+    events = app.tick_once()
+    assert app.state.timers[0].status == "ringing"
+    app.handle_action(events[0], None, [])
+    assert app.state.timers[0].status == "done"
+
+
+def test_alarm_row_action_acknowledges_ringing(server, clock):
+    base, app = server
+    _, alarm = call(base, "POST", "/alarms", {"name": "Wake", "time": "07:30", "repeat": "daily", "timezone": "Europe/Warsaw"})
+    call(base, "POST", f"/alarms/{alarm['id']}/extend", {"duration_seconds": -60})
+    app.tick_once()
+    assert app.state.alarms[0].ringing is True
+    _, alarm = call(base, "POST", f"/alarms/{alarm['id']}/extend", {"duration_seconds": 300})
+    assert alarm["ringing"] is False

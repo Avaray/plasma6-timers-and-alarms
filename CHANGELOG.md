@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Ringing alarms stay highlighted until acknowledged: a fired alarm is
+  `ringing` (green tray icon, red time in the popup) until the user acts
+  on its notification (click/dismiss counts as acknowledgement), snoozes,
+  stops or disables it. The tray icon is green for active timers and
+  unacknowledged alarms only. Clicking a timer notification likewise
+  stops the ringing timer.
+- Popup header cleanup: the duplicated "Timers and Alarms" heading is
+  gone and Refresh moved into the Timers/Alarms tab row; empty-state
+  icons are centered and larger.
+
 ### Added
 
 - Subtract time: timer/alarm rows gain a remove-time menu (1/5/10 min) next

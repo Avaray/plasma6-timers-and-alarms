@@ -167,6 +167,10 @@ class Alarm:
     icon: str = ""
     snooze_until: float | None = None
     favorite: bool = False
+    # True from firing until the user acknowledges the notification
+    # (click/dismiss), snoozes, stops or disables the alarm. Drives the
+    # green tray icon.
+    ringing: bool = False
     created_at: float = 0.0
     last_fired_key: str = ""
 
@@ -184,6 +188,7 @@ class Alarm:
             "icon": self.icon,
             "snooze_until": self.snooze_until,
             "favorite": self.favorite,
+            "ringing": self.ringing,
             "created_at": self.created_at,
             "last_fired_key": self.last_fired_key,
         }
@@ -203,6 +208,7 @@ class Alarm:
             icon=str(data.get("icon", "")),
             snooze_until=data.get("snooze_until"),
             favorite=bool(data.get("favorite", False)),
+            ringing=bool(data.get("ringing", False)),
             created_at=float(data.get("created_at", 0.0)),
             last_fired_key=str(data.get("last_fired_key", "")),
         )
