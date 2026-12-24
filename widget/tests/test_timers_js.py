@@ -130,3 +130,8 @@ def test_rows_carry_favorite_flag(call):
 def test_alarm_rows_carry_ringing_flag(call):
     alarms = [{"id": "a1", "name": "Wake", "time": "07:30", "repeat": "daily", "enabled": True, "ringing": True}]
     assert call("buildAlarmRows", alarms)[0]["ringing"] is True
+
+
+def test_tr_in_remaining(call):
+    assert call("tr", "en", "in %1", "2:15:30") == "in 2:15:30"
+    assert call("tr", "pl", "in %1", "2:15:30") == "za 2:15:30"

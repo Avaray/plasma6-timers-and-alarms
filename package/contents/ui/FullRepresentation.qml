@@ -189,6 +189,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
+        Layout.maximumHeight: implicitHeight
         spacing: Kirigami.Units.smallSpacing
         visible: full.online
 
@@ -312,7 +313,8 @@ ColumnLayout {
 
     Item {
         Layout.fillWidth: true
-        implicitHeight: Kirigami.Units.gridUnit * 6
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 6
+        Layout.maximumHeight: Kirigami.Units.gridUnit * 6
         visible: full.online && full.currentTab === "timers" && full.timerRows.length === 0
 
         Column {
@@ -358,7 +360,7 @@ ColumnLayout {
                 color: index % 2 === 1
                     ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.04)
                     : "transparent"
-                opacity: modelData.status === "disabled" ? 0.55 : 1.0
+                opacity: (modelData.status === "disabled" || modelData.status === "done") ? 0.5 : 1.0
 
                 RowLayout {
                     anchors.fill: parent
@@ -378,7 +380,7 @@ ColumnLayout {
                     QQC2.Label {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
-                        text: modelData.name.length > 0 ? modelData.name : Timers.formatRemaining(modelData.remainingSeconds)
+                        text: modelData.name
                     }
 
                     QQC2.Label {
@@ -388,8 +390,14 @@ ColumnLayout {
                     }
 
                     QQC2.Label {
-                        opacity: 0.75
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        // Same palette as the energy monitor bars:
+                        // running #6EE06E, paused (warning) #E6C229,
+                        // ringing (error) #EE5B5B.
+                        color: modelData.status === "running" ? "#6EE06E"
+                            : modelData.status === "paused" ? "#E6C229"
+                            : modelData.status === "ringing" ? "#EE5B5B"
+                            : Kirigami.Theme.textColor
                         text: Timers.statusLabel(full.language, modelData.status)
                     }
 
@@ -498,7 +506,8 @@ ColumnLayout {
 
     Item {
         Layout.fillWidth: true
-        implicitHeight: Kirigami.Units.gridUnit * 6
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 6
+        Layout.maximumHeight: Kirigami.Units.gridUnit * 6
         visible: full.online && full.currentTab === "alarms" && full.alarmRows.length === 0
 
         Column {
@@ -544,7 +553,7 @@ ColumnLayout {
                 color: index % 2 === 1
                     ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.04)
                     : "transparent"
-                opacity: modelData.enabled ? 1.0 : 0.55
+                opacity: modelData.enabled ? 1.0 : 0.5
 
                 RowLayout {
                     anchors.fill: parent
@@ -560,10 +569,17 @@ ColumnLayout {
 
                     QQC2.Label {
                         font.bold: true
-                        color: modelData.ringing ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                        color: modelData.ringing ? "#EE5B5B" : Kirigami.Theme.textColor
                         text: modelData.enabled && modelData.nextAt !== null
                             ? Timers.formatClock(modelData.nextAt, full.nowSeconds)
                             : modelData.time
+                    }
+
+                    QQC2.Label {
+                        opacity: 0.75
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        visible: modelData.enabled && modelData.nextAt !== null && !modelData.ringing
+                        text: Timers.tr(full.language, "in %1", Timers.formatRemaining(Math.max(0, Math.round(modelData.nextAt - full.nowSeconds))))
                     }
 
                     QQC2.ToolButton {

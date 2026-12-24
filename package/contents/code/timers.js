@@ -37,6 +37,7 @@ var STRINGS_PL = {
     "Enable": "Włącz",
     "HH:MM": "GG:MM",
     "Invalid backend response": "Nieprawidłowa odpowiedź backendu",
+    "in %1": "za %1",
     "Invalid time, expected HH:MM": "Nieprawidłowa godzina, oczekiwano GG:MM",
     "Language:": "Język:",
     "Name (optional)": "Nazwa (opcjonalnie)",
