@@ -202,6 +202,49 @@ ColumnLayout {
             onClicked: full.currentTab = "timers"
         }
 
+        Item {
+            id: tabSwitch
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 2.4
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 1.2
+            Layout.alignment: Qt.AlignVCenter
+            readonly property bool checked: full.currentTab === "alarms"
+
+            Rectangle {
+                anchors.fill: parent
+                radius: height / 2
+                color: tabSwitch.checked ? Kirigami.Theme.highlightColor : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.25)
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 180
+                    }
+                }
+            }
+
+            Rectangle {
+                width: parent.height - Kirigami.Units.smallSpacing
+                height: width
+                radius: width / 2
+                anchors.verticalCenter: parent.verticalCenter
+                x: tabSwitch.checked ? parent.width - width - Kirigami.Units.smallSpacing / 2 : Kirigami.Units.smallSpacing / 2
+                color: Kirigami.Theme.backgroundColor
+
+                Behavior on x {
+                    NumberAnimation {
+                        duration: 180
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: full.currentTab = tabSwitch.checked ? "timers" : "alarms"
+            }
+
+            Accessible.name: Timers.tr(full.language, "Switch between timers and alarms")
+            Accessible.role: Accessible.Button
+        }
+
         QQC2.Button {
             text: Timers.tr(full.language, "Alarms")
             checkable: true
@@ -223,6 +266,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
+        Layout.maximumHeight: implicitHeight
         spacing: Kirigami.Units.smallSpacing
         visible: full.online && full.currentTab === "timers"
 
@@ -263,6 +307,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
+        Layout.maximumHeight: implicitHeight
         spacing: Kirigami.Units.smallSpacing
         visible: full.online && full.currentTab === "alarms"
 
@@ -354,7 +399,7 @@ ColumnLayout {
             section.delegate: Rectangle {
                 required property string section
                 width: parent ? parent.width : 0
-                height: section === "done" ? Kirigami.Units.smallSpacing * 2 : 0
+                height: section === "done" && full.timerRows.some(function (r) { return r.group === "active"; }) ? Kirigami.Units.smallSpacing * 2 : 0
                 color: "transparent"
 
                 Rectangle {
@@ -438,22 +483,6 @@ ColumnLayout {
                         contentItem: Kirigami.Icon {
                             implicitWidth: Kirigami.Units.iconSizes.smallMedium
                             implicitHeight: Kirigami.Units.iconSizes.smallMedium
-                            source: Qt.resolvedUrl(modelData.favorite ? "../icons/actions/timers-favorite-symbolic.svg" : "../icons/actions/timers-favorite-outline-symbolic.svg")
-                            isMask: true
-                            color: modelData.favorite ? "#F48FB1" : Kirigami.Theme.textColor
-                        }
-                        checkable: true
-                        checked: modelData.favorite
-                        Accessible.name: modelData.favorite
-                            ? Timers.tr(full.language, "Remove from favorites")
-                            : Timers.tr(full.language, "Add to favorites")
-                        onClicked: full.timerPatchRequested(modelData.id, { "favorite": !modelData.favorite })
-                    }
-
-                    QQC2.ToolButton {
-                        contentItem: Kirigami.Icon {
-                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
                             source: Qt.resolvedUrl(modelData.status === "running" ? "../icons/actions/timers-pause-symbolic.svg" : "../icons/actions/timers-play-symbolic.svg")
                             isMask: true
                             color: Kirigami.Theme.textColor
@@ -473,6 +502,22 @@ ColumnLayout {
                         Accessible.name: modelData.status === "running"
                             ? Timers.tr(full.language, "Paused")
                             : Timers.tr(full.language, "Resume")
+                    }
+
+                    QQC2.ToolButton {
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl(modelData.favorite ? "../icons/actions/timers-favorite-symbolic.svg" : "../icons/actions/timers-favorite-outline-symbolic.svg")
+                            isMask: true
+                            color: modelData.favorite ? "#FF8FAB" : Kirigami.Theme.textColor
+                        }
+                        checkable: true
+                        checked: modelData.favorite
+                        Accessible.name: modelData.favorite
+                            ? Timers.tr(full.language, "Remove from favorites")
+                            : Timers.tr(full.language, "Add to favorites")
+                        onClicked: full.timerPatchRequested(modelData.id, { "favorite": !modelData.favorite })
                     }
 
                     QQC2.ToolButton {
@@ -622,7 +667,7 @@ ColumnLayout {
             section.delegate: Rectangle {
                 required property string section
                 width: parent ? parent.width : 0
-                height: section === "done" ? Kirigami.Units.smallSpacing * 2 : 0
+                height: section === "done" && full.alarmRows.some(function (r) { return r.group === "active"; }) ? Kirigami.Units.smallSpacing * 2 : 0
                 color: "transparent"
 
                 Rectangle {
@@ -687,22 +732,6 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        contentItem: Kirigami.Icon {
-                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
-                            source: Qt.resolvedUrl(modelData.favorite ? "../icons/actions/timers-favorite-symbolic.svg" : "../icons/actions/timers-favorite-outline-symbolic.svg")
-                            isMask: true
-                            color: modelData.favorite ? "#F48FB1" : Kirigami.Theme.textColor
-                        }
-                        checkable: true
-                        checked: modelData.favorite
-                        Accessible.name: modelData.favorite
-                            ? Timers.tr(full.language, "Remove from favorites")
-                            : Timers.tr(full.language, "Add to favorites")
-                        onClicked: full.alarmPatchRequested(modelData.id, { "favorite": !modelData.favorite })
-                    }
-
-                    QQC2.ToolButton {
                         icon.name: "power-off"
                         checked: modelData.enabled
                         checkable: true
@@ -710,6 +739,22 @@ ColumnLayout {
                         Accessible.name: modelData.enabled
                             ? Timers.tr(full.language, "Disable")
                             : Timers.tr(full.language, "Enable")
+                    }
+
+                    QQC2.ToolButton {
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl(modelData.favorite ? "../icons/actions/timers-favorite-symbolic.svg" : "../icons/actions/timers-favorite-outline-symbolic.svg")
+                            isMask: true
+                            color: modelData.favorite ? "#FF8FAB" : Kirigami.Theme.textColor
+                        }
+                        checkable: true
+                        checked: modelData.favorite
+                        Accessible.name: modelData.favorite
+                            ? Timers.tr(full.language, "Remove from favorites")
+                            : Timers.tr(full.language, "Add to favorites")
+                        onClicked: full.alarmPatchRequested(modelData.id, { "favorite": !modelData.favorite })
                     }
 
                     QQC2.ToolButton {

@@ -76,6 +76,7 @@ var STRINGS_PL = {
     "No": "Nie",
     "Remaining": "Pozostało",
     "Status": "Status",
+    "Switch between timers and alarms": "Przełącz między timerami a alarmami",
     "Timezone": "Strefa czasowa",
     "Yes": "Tak",
     "Mon": "Pon",

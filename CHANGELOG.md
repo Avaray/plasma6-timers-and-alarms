@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- The active/finished separator line only shows when an active entry
+  sits above it; favorite hearts move after play/pause (timers) and
+  after the power toggle (alarms) and turn a brighter pastel pink
+  `#FF8FAB` when favorited.
+- Animated switch between the Timers/Alarms tab buttons that toggles
+  the tab with a sliding knob.
+- Add-form rows capped at their natural height like the tabs row, so
+  empty lists cannot stretch the popup layout.
+
 - Separator between active and finished entries at 25% opacity.
 - Favorite buttons use Material Design Icons heart/heart-plus-outline
   glyphs; favorited entries show a pastel pink heart. Delete uses the
