@@ -24,13 +24,16 @@ PlasmoidItem {
     property string backendError: ""
     // Epoch seconds of the last poll; drives countdown rendering.
     property real nowSeconds: Date.now() / 1000
+    // Serialized last payloads: identical polls must not reassign
+    // stateData/summaryData, or every binding downstream (timer/alarm
+    // row models) rebuilds and the lists lose scroll position.
+    property string _lastStateJson: ""
+    property string _lastSummaryJson: ""
 
     readonly property string language: Plasmoid.configuration.language
-    // Green tray icon: an active timer, or an alarm that fired and is
-    // still unacknowledged (ringing until the notification is acted on).
-    readonly property bool hasActive: summaryData
-        ? (summaryData.active_timers > 0 || (summaryData.ringing_alarms || 0) > 0)
-        : false
+    // Green tray icon: any active timer or enabled alarm (see
+    // Timers.hasActiveSummary).
+    readonly property bool hasActive: Timers.hasActiveSummary(root.summaryData)
 
     Plasmoid.icon: "io.github.avaray.timersandalarms"
     Plasmoid.status: PlasmaCore.Types.ActiveStatus
@@ -199,7 +202,11 @@ PlasmoidItem {
     function refreshSummary() {
         root.nowSeconds = Date.now() / 1000;
         request("GET", "/summary", null, function (data) {
-            root.summaryData = data;
+            var serialized = JSON.stringify(data);
+            if (serialized !== root._lastSummaryJson) {
+                root._lastSummaryJson = serialized;
+                root.summaryData = data;
+            }
             root.backendOnline = true;
             root.backendError = "";
         }, function (message) {
@@ -211,7 +218,11 @@ PlasmoidItem {
     function refreshState() {
         root.nowSeconds = Date.now() / 1000;
         request("GET", "/state", null, function (data) {
-            root.stateData = data ? data.state : null;
+            var serialized = JSON.stringify(data ? data.state : null);
+            if (serialized !== root._lastStateJson) {
+                root._lastStateJson = serialized;
+                root.stateData = data ? data.state : null;
+            }
             root.backendOnline = true;
             root.backendError = "";
         }, function (message) {

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Fixed list lag/scroll jumps with many timers: the timer row model no
+  longer rebuilds every second (delegates compute the countdown live
+  from the clock), and identical state payloads are no longer
+  reassigned, so delegate items are not recreated on every poll.
+
+- Timers/Alarms tab buttons now show the number of active items on
+  their list when there is at least one (e.g. "Timers (2)"); a zero
+  count is not shown.
+
+- Tray icon now turns green also when an alarm is set (previously only
+  active timers and ringing alarms counted).
+
 - Settings section headings are now left-aligned instead of centered.
 - New "Application sounds" switch in widget settings (on by default):
   off suppresses the add/delete feedback sounds only; timer/alarm
