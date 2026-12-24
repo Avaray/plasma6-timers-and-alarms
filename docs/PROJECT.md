@@ -164,9 +164,12 @@ alarm model above).
 ## Sound
 
 - Sounds ship as `.wav` files in `package/contents/sounds/`; the backend
-  resolves built-in names (`beep`, `bell`, …) against that directory and
-  also accepts absolute paths. Shipped sounds are generated/apl-only
-  placeholders until the author-approved set lands (see Roadmap).
+  resolves built-in names (`alarm`, `beep`, `bell`, …) against that
+  directory and also accepts absolute paths. Author-approved so far:
+  `add.wav`/`delete.wav` (add/delete feedback) and `alarm.wav` (default
+  ring for timers and alarms); the rest of the set is still pending.
+  The `ui_sounds_enabled` setting (on by default) suppresses only the
+  add/delete feedback sounds; ringing always plays.
 - Playback chain: `paplay` (PulseAudio/PipeWire compatibility) →
   `pw-play` → `aplay`. Volume is `paplay`'s 0–65536 scale mapped from the
   configured percent.
@@ -413,7 +416,8 @@ is called done.
    polish, final reliability test matrix.
 
 Author-supplied assets still needed (placeholders until then): tray icon
-SVG, preset icon set, the final WAV sound set. The license mirrors the
+SVG, preset icon set, the remaining WAV sounds (`add.wav`, `delete.wav`
+and `alarm.wav` already shipped). The license mirrors the
 sibling project (MIT, © Dawid Wasowski) unless the author decides
 otherwise.
 

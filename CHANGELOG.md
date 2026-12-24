@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Settings section headings are now left-aligned instead of centered.
+- New "Application sounds" switch in widget settings (on by default):
+  off suppresses the add/delete feedback sounds only; timer/alarm
+  ringing sounds always play.
+- Official sounds shipped: `add.wav` (add), `delete.wav` (delete) and
+  `alarm.wav` (new default timer/alarm ring, replacing the test
+  `chrono-fretless-t2.wav`).
+
 - Fixed countdown freezing while the popup is open: the 1-second
   state refresh referenced `fullRep`, which is undefined for tray
   applets, so it threw every second and only the 5-second summary

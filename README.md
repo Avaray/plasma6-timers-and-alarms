@@ -29,8 +29,8 @@ asleep. Full design: [docs/PROJECT.md](docs/PROJECT.md).
 - Target: **KDE Plasma 6 or newer** (no Plasma 5 support)
 - Status: backend, CLI and widget popup (lists, quick timers, editors,
   sound/preset/data settings) are working and reliability-hardened
-  (DST/clock-change/restart test matrix); author-supplied icons and
-  sounds are still pending
+  (DST/clock-change/restart test matrix); author-supplied icons and the
+  remaining sounds are still pending (add/delete/alarm sounds shipped)
   (see the roadmap in `docs/PROJECT.md`)
 
 ## Install
