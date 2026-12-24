@@ -323,7 +323,7 @@ ColumnLayout {
     Kirigami.PlaceholderMessage {
         Layout.fillWidth: true
         visible: full.online && full.currentTab === "timers" && full.timerRows.length === 0
-        icon.name: "alarmclock"
+        icon.name: "io.github.avaray.timersandalarms"
         text: Timers.tr(full.language, "No timers yet")
     }
 
@@ -457,7 +457,7 @@ ColumnLayout {
     Kirigami.PlaceholderMessage {
         Layout.fillWidth: true
         visible: full.online && full.currentTab === "alarms" && full.alarmRows.length === 0
-        icon.name: "alarmclock"
+        icon.name: "io.github.avaray.timersandalarms"
         text: Timers.tr(full.language, "No alarms yet")
     }
 

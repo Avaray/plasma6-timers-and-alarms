@@ -39,5 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tests, clock-jump handling (forward fires once as missed, backward never
   re-fires), restart-mid-countdown and paused-timer reload tests, and
   missing-sound isolation tests.
+- Tray icon: shipped stopwatch SVG (game-icons by Delapouite, CC BY 3.0)
+  tinted by the theme; notifications carry the app name and icon.
 - Installer now warns about missing notification/sound tools and verifies
   the backend health endpoint before reporting success.

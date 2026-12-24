@@ -30,7 +30,7 @@ PlasmoidItem {
         ? (summaryData.active_timers > 0 || summaryData.active_alarms > 0)
         : false
 
-    Plasmoid.icon: "alarmclock"
+    Plasmoid.icon: "io.github.avaray.timersandalarms"
     Plasmoid.status: PlasmaCore.Types.ActiveStatus
 
     toolTipMainText: Timers.tr(root.language, "Timers and Alarms")
@@ -245,7 +245,7 @@ PlasmoidItem {
     }
 
     onExpandedChanged: {
-        if (expanded) {
+        if (root.expanded) {
             root.refreshState();
             root.refreshSummary();
             root.refreshSounds();

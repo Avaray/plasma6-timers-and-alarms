@@ -70,6 +70,11 @@ scripts/dev.sh lint         # static analysis
 User data in `~/.config/timers-and-alarms` and
 `~/.local/share/timers-and-alarms` is kept by default.
 
+## Credits
+
+- Tray icon: Stopwatch from [game-icons](https://game-icons.net/) by
+  Delapouite, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

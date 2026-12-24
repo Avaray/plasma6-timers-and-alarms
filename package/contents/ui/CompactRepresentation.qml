@@ -22,7 +22,10 @@ Item {
 
     Kirigami.Icon {
         anchors.fill: parent
-        source: "alarmclock"
+        // Shipped stopwatch icon (game-icons, CC BY 3.0): monochrome mask
+        // tinted by the theme like the other tray icons.
+        source: Qt.resolvedUrl("../icons/io.github.avaray.timersandalarms.svg")
+        isMask: true
         active: compact.hasActive
         opacity: compact.hasActive ? 1.0 : 0.55
     }
