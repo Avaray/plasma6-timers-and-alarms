@@ -42,6 +42,7 @@ ColumnLayout {
     // True while a row menu is open: main.qml pauses state refreshes
     // so the list is not rebuilt under the open menu.
     property bool interactionActive: false
+    property QtObject tabButtonGroup: QQC2.ButtonGroup { exclusive: true }
     property string formError: ""
 
     readonly property var timers: stateData && stateData.timers ? stateData.timers : []
@@ -169,6 +170,40 @@ ColumnLayout {
         text: full.errorText
     }
 
+    // ---- tabs ------------------------------------------------------------------
+
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.maximumHeight: implicitHeight
+        spacing: 0
+        visible: full.online
+
+        QQC2.Button {
+            text: Timers.tr(full.language, "Timers")
+            checkable: true
+            checked: full.currentTab === "timers"
+            QQC2.ButtonGroup.group: full.tabButtonGroup
+            onClicked: full.currentTab = "timers"
+        }
+
+        QQC2.Button {
+            text: Timers.tr(full.language, "Alarms")
+            checkable: true
+            checked: full.currentTab === "alarms"
+            QQC2.ButtonGroup.group: full.tabButtonGroup
+            onClicked: full.currentTab = "alarms"
+        }
+
+        Item { Layout.fillWidth: true }
+
+        QQC2.ToolButton {
+            icon.name: "view-refresh"
+            onClicked: full.refreshRequested()
+            QQC2.ToolTip.visible: hovered
+            QQC2.ToolTip.text: Timers.tr(full.language, "Refresh data")
+        }
+    }
+
     // ---- quick timers --------------------------------------------------------
 
     Flow {
@@ -187,80 +222,6 @@ ColumnLayout {
         }
     }
 
-    // ---- tabs ------------------------------------------------------------------
-
-    RowLayout {
-        Layout.fillWidth: true
-        Layout.maximumHeight: implicitHeight
-        spacing: Kirigami.Units.smallSpacing
-        visible: full.online
-
-        QQC2.Button {
-            text: Timers.tr(full.language, "Timers")
-            checkable: true
-            checked: full.currentTab === "timers"
-            onClicked: full.currentTab = "timers"
-        }
-
-        Item {
-            id: tabSwitch
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 2.4
-            Layout.preferredHeight: Kirigami.Units.gridUnit * 1.2
-            Layout.alignment: Qt.AlignVCenter
-            readonly property bool checked: full.currentTab === "alarms"
-
-            Rectangle {
-                anchors.fill: parent
-                radius: height / 2
-                color: tabSwitch.checked ? Kirigami.Theme.highlightColor : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.25)
-                Behavior on color {
-                    ColorAnimation {
-                        duration: 180
-                    }
-                }
-            }
-
-            Rectangle {
-                width: parent.height - Kirigami.Units.smallSpacing
-                height: width
-                radius: width / 2
-                anchors.verticalCenter: parent.verticalCenter
-                x: tabSwitch.checked ? parent.width - width - Kirigami.Units.smallSpacing / 2 : Kirigami.Units.smallSpacing / 2
-                color: Kirigami.Theme.backgroundColor
-
-                Behavior on x {
-                    NumberAnimation {
-                        duration: 180
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                onClicked: full.currentTab = tabSwitch.checked ? "timers" : "alarms"
-            }
-
-            Accessible.name: Timers.tr(full.language, "Switch between timers and alarms")
-            Accessible.role: Accessible.Button
-        }
-
-        QQC2.Button {
-            text: Timers.tr(full.language, "Alarms")
-            checkable: true
-            checked: full.currentTab === "alarms"
-            onClicked: full.currentTab = "alarms"
-        }
-
-        Item { Layout.fillWidth: true }
-
-        QQC2.ToolButton {
-            icon.name: "view-refresh"
-            onClicked: full.refreshRequested()
-            QQC2.ToolTip.visible: hovered
-            QQC2.ToolTip.text: Timers.tr(full.language, "Refresh data")
-        }
-    }
 
     // ---- add timer form ---------------------------------------------------------
 
@@ -512,8 +473,6 @@ ColumnLayout {
                             isMask: true
                             color: modelData.favorite ? "#FF8FAB" : Kirigami.Theme.textColor
                         }
-                        checkable: true
-                        checked: modelData.favorite
                         Accessible.name: modelData.favorite
                             ? Timers.tr(full.language, "Remove from favorites")
                             : Timers.tr(full.language, "Add to favorites")
@@ -749,8 +708,6 @@ ColumnLayout {
                             isMask: true
                             color: modelData.favorite ? "#FF8FAB" : Kirigami.Theme.textColor
                         }
-                        checkable: true
-                        checked: modelData.favorite
                         Accessible.name: modelData.favorite
                             ? Timers.tr(full.language, "Remove from favorites")
                             : Timers.tr(full.language, "Add to favorites")
