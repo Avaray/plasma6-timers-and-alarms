@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Timers/Alarms tabs are an exclusive button group (segmented look);
+  the separate switch widget is gone. Quick-timer chips moved below
+  the tab buttons. Favorite buttons no longer draw a checked
+  background.
+- Notifications use Breeze's `alarm-symbolic` status icon, which the
+  notification applet tints to the theme text color like other status
+  icons.
+
 - The active/finished separator line only shows when an active entry
   sits above it; favorite hearts move after play/pause (timers) and
   after the power toggle (alarms) and turn a brighter pastel pink
