@@ -255,8 +255,6 @@ ColumnLayout {
 
         QQC2.Button {
             text: Timers.tr(full.language, "Add timer")
-            icon.source: Qt.resolvedUrl("../icons/actions/timers-add-time-symbolic.svg")
-            icon.color: Kirigami.Theme.textColor
             onClicked: full.submitTimer()
         }
     }
@@ -295,8 +293,6 @@ ColumnLayout {
 
         QQC2.Button {
             text: Timers.tr(full.language, "Add alarm")
-            icon.source: Qt.resolvedUrl("../icons/actions/timers-add-time-symbolic.svg")
-            icon.color: Kirigami.Theme.textColor
             onClicked: full.submitAlarm()
         }
     }
@@ -369,7 +365,7 @@ ColumnLayout {
                     anchors.verticalCenter: parent.verticalCenter
                     height: 1
                     color: Kirigami.Theme.separatorColor
-                    opacity: 0.7
+                    opacity: 0.25
                 }
             }
 
@@ -444,7 +440,7 @@ ColumnLayout {
                             implicitHeight: Kirigami.Units.iconSizes.smallMedium
                             source: Qt.resolvedUrl(modelData.favorite ? "../icons/actions/timers-favorite-symbolic.svg" : "../icons/actions/timers-favorite-outline-symbolic.svg")
                             isMask: true
-                            color: modelData.favorite ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                            color: modelData.favorite ? "#F48FB1" : Kirigami.Theme.textColor
                         }
                         checkable: true
                         checked: modelData.favorite
@@ -637,7 +633,7 @@ ColumnLayout {
                     anchors.verticalCenter: parent.verticalCenter
                     height: 1
                     color: Kirigami.Theme.separatorColor
-                    opacity: 0.7
+                    opacity: 0.25
                 }
             }
 
@@ -696,7 +692,7 @@ ColumnLayout {
                             implicitHeight: Kirigami.Units.iconSizes.smallMedium
                             source: Qt.resolvedUrl(modelData.favorite ? "../icons/actions/timers-favorite-symbolic.svg" : "../icons/actions/timers-favorite-outline-symbolic.svg")
                             isMask: true
-                            color: modelData.favorite ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                            color: modelData.favorite ? "#F48FB1" : Kirigami.Theme.textColor
                         }
                         checkable: true
                         checked: modelData.favorite

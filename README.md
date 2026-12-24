@@ -75,11 +75,11 @@ User data in `~/.config/timers-and-alarms` and
 - Tray icon: Stopwatch from [game-icons](https://game-icons.net/) by
   Delapouite, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 - Row action icons (shipped in the package, tinted with the theme text
-  color): add/remove circle, pause, copy-all and
-  favorite outline from Material Symbols/Icons by Google (Apache 2.0);
-  heart from Pajamas by GitLab (MIT); trash from Coolicons (MIT); play
-  from Ionicons (MIT); edit from Icon Park Solid by ByteDance
-  (Apache 2.0).
+  color): add/remove circle, pause and copy-all from Material
+  Symbols/Icons by Google (Apache 2.0); heart and heart-plus-outline
+  from Material Design Icons by Pictogrammers (Apache 2.0); cross
+  (delete) from Maki by Mapbox (CC0); play from Ionicons (MIT); edit
+  from Icon Park Solid by ByteDance (Apache 2.0).
 
 ## License
 

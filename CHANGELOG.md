@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Separator between active and finished entries at 25% opacity.
+- Favorite buttons use Material Design Icons heart/heart-plus-outline
+  glyphs; favorited entries show a pastel pink heart. Delete uses the
+  Maki cross glyph. Icon credits updated in `README.md`.
+- "Add timer"/"Add alarm" buttons are text-only again.
+
 - Notifications go over D-Bus directly (Gio) with our own subscription
   to `ActionInvoked`/`NotificationClosed`: closing or dismissing a
   notification now acknowledges the firing immediately (previously
