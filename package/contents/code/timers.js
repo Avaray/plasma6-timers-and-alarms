@@ -227,6 +227,7 @@ function buildTimerRows(timers, nowSeconds) {
             remainingSeconds: timerRemaining(timer, nowSeconds),
             durationSeconds: timer.duration_seconds || 0,
             favorite: timer.favorite === true,
+            group: (timer.status === "done" || timer.status === "disabled") ? "done" : "active",
             endsAt: isNumber(timer.ends_at) ? timer.ends_at : null
         };
     });
@@ -260,6 +261,7 @@ function buildAlarmRows(alarms) {
             enabled: alarm.enabled === true,
             favorite: alarm.favorite === true,
             ringing: alarm.ringing === true,
+            group: (alarm.enabled === true || alarm.ringing === true) ? "active" : "done",
             nextAt: isNumber(alarm.next_at) ? alarm.next_at : null,
             timezone: alarm.timezone || "local",
             sound: alarm.sound || "",

@@ -354,6 +354,24 @@ ColumnLayout {
             id: timerList
             model: full.timerRows
             spacing: 1
+            section.property: "group"
+            section.delegate: Rectangle {
+                required property string section
+                width: parent ? parent.width : 0
+                height: section === "done" ? Kirigami.Units.smallSpacing * 2 : 0
+                color: "transparent"
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: Kirigami.Units.smallSpacing
+                    anchors.rightMargin: Kirigami.Units.smallSpacing
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 1
+                    color: Kirigami.Theme.separatorColor
+                    opacity: 0.7
+                }
+            }
 
             delegate: Rectangle {
                 required property var modelData
@@ -604,6 +622,24 @@ ColumnLayout {
             id: alarmList
             model: full.alarmRows
             spacing: 1
+            section.property: "group"
+            section.delegate: Rectangle {
+                required property string section
+                width: parent ? parent.width : 0
+                height: section === "done" ? Kirigami.Units.smallSpacing * 2 : 0
+                color: "transparent"
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: Kirigami.Units.smallSpacing
+                    anchors.rightMargin: Kirigami.Units.smallSpacing
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 1
+                    color: Kirigami.Theme.separatorColor
+                    opacity: 0.7
+                }
+            }
 
             delegate: Rectangle {
                 required property var modelData

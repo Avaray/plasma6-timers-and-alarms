@@ -135,3 +135,20 @@ def test_alarm_rows_carry_ringing_flag(call):
 def test_tr_in_remaining(call):
     assert call("tr", "en", "in %1", "2:15:30") == "in 2:15:30"
     assert call("tr", "pl", "in %1", "2:15:30") == "za 2:15:30"
+
+
+def test_rows_carry_active_done_groups(call):
+    now = 1_700_000_000
+    timers = [
+        {"id": "t1", "name": "Run", "status": "running", "duration_seconds": 60, "ends_at": now + 60},
+        {"id": "t2", "name": "Fin", "status": "done", "duration_seconds": 60},
+    ]
+    groups = {r["name"]: r["group"] for r in call("buildTimerRows", timers, now)}
+    assert groups == {"Run": "active", "Fin": "done"}
+    alarms = [
+        {"id": "a1", "name": "On", "time": "07:30", "repeat": "daily", "enabled": True},
+        {"id": "a2", "name": "Off", "time": "08:00", "repeat": "once", "enabled": False, "ringing": True},
+        {"id": "a3", "name": "Past", "time": "09:00", "repeat": "once", "enabled": False},
+    ]
+    groups = {r["name"]: r["group"] for r in call("buildAlarmRows", alarms)}
+    assert groups == {"On": "active", "Off": "active", "Past": "done"}

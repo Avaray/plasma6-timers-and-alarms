@@ -12,7 +12,9 @@ rm -f "$UNIT"
 systemctl --user daemon-reload 2>/dev/null || true
 rm -f "$HOME/.local/bin/timers-and-alarms"
 rm -rf "$SHARE/backend" "$SHARE/sounds"
-rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/io.github.avaray.timersandalarms.svg" \
+rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/breeze/apps/scalable/io.github.avaray.timersandalarms.svg" \
+      "${XDG_DATA_HOME:-$HOME/.local/share}/icons/breeze-dark/apps/scalable/io.github.avaray.timersandalarms.svg" \
+      "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/io.github.avaray.timersandalarms.svg" \
       "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps/io.github.avaray.timersandalarms-symbolic.svg" \
       "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/actions/"timers-*-symbolic.svg
 

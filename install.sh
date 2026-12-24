@@ -31,6 +31,16 @@ cp "$ROOT/package/contents/sounds/"*.wav "$SHARE/sounds/" 2>/dev/null || true
 mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
 cp "$ROOT/package/contents/icons/io.github.avaray.timersandalarms.svg" \
     "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/io.github.avaray.timersandalarms.svg"
+# Theme-aware variants: Breeze light/dark text colors, picked up by the
+# current theme for notifications and the About page (hicolor above is
+# the fallback for other themes).
+for variant in breeze breeze-dark; do
+    mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/icons/$variant/apps/scalable"
+done
+sed 's/#4A6FA5/#31363b/' "$ROOT/package/contents/icons/io.github.avaray.timersandalarms.svg" \
+    > "${XDG_DATA_HOME:-$HOME/.local/share}/icons/breeze/apps/scalable/io.github.avaray.timersandalarms.svg"
+sed 's/#4A6FA5/#fcfcfc/' "$ROOT/package/contents/icons/io.github.avaray.timersandalarms.svg" \
+    > "${XDG_DATA_HOME:-$HOME/.local/share}/icons/breeze-dark/apps/scalable/io.github.avaray.timersandalarms.svg"
 # Symbolic variant for notifications: KDE tints symbolic icons to the
 # theme, while the app icon above renders our currentColor SVG black.
 mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps"
