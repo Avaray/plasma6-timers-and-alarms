@@ -35,3 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   missed-event policy (saved to the backend), a quick-timer preset
   manager (add/edit/reorder/enable/delete), and export/import to files
   under the home directory.
+- Reliability hardening: DST spring-forward/fall-back semantics pinned by
+  tests, clock-jump handling (forward fires once as missed, backward never
+  re-fires), restart-mid-countdown and paused-timer reload tests, and
+  missing-sound isolation tests.
+- Installer now warns about missing notification/sound tools and verifies
+  the backend health endpoint before reporting success.

@@ -92,7 +92,9 @@ from the current system time — it never trusts one long sleep:
 - **Alarms** store the schedule (local time + repeat rule + timezone name)
   and the computed next occurrence(s). Repeating alarms are recomputed
   from local time on every tick, which handles DST transitions and manual
-  clock changes. `zoneinfo` is stdlib.
+  clock changes. Nonexistent spring-forward times fire at the first valid instant after
+  the gap; ambiguous fall-back times use the first occurrence. A clock
+  moved backwards never re-fires an older occurrence. `zoneinfo` is stdlib.
 - **Idempotent firing**: before ringing, the backend atomically records
   the fired occurrence key (`<id>@<scheduled epoch>`) in the state. After
   a restart the same occurrence can never ring twice. (Recording before
