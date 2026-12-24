@@ -27,8 +27,9 @@ asleep. Full design: [docs/PROJECT.md](docs/PROJECT.md).
 
 - Author: **Dawid Wasowski**
 - Target: **KDE Plasma 6 or newer** (no Plasma 5 support)
-- Status: initial skeleton — backend and widget UI are being built
-  stage by stage (see the roadmap in `docs/PROJECT.md`)
+- Status: backend, CLI and widget popup (lists, quick timers, editors)
+  are working; author-supplied icons and sounds are still pending
+  (see the roadmap in `docs/PROJECT.md`)
 
 ## Install
 
