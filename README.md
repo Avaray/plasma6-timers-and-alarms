@@ -1,7 +1,9 @@
 # ⏰ Timers and Alarms (KDE Plasma 6)
 
 Multiple independent **timers** and **alarms** for KDE Plasma 6, built as a
-panel/tray widget backed by a small local Python service. The widget is only
+panel/tray widget backed by a small local Python service running under
+**systemd** (`systemd --user`, auto-started at login and restarted on
+failure). The widget is only
 an interface: timers and alarms live in the backend, so they keep working
 when the popup is closed, `plasmashell` restarts, or the widget is removed
 from the panel.
@@ -30,7 +32,7 @@ asleep. Full design: [docs/PROJECT.md](docs/PROJECT.md).
 
 ## Install
 
-Requirements: KDE Plasma 6, Python ≥ 3.11, `git`.
+Requirements: KDE Plasma 6, Python ≥ 3.11, `git`, `systemd` (user services).
 
 ```bash
 git clone https://github.com/Avaray/plasma6-timers-and-alarms.git
