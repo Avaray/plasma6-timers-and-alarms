@@ -1,0 +1,116 @@
+"""Tests of widget presentation logic (contents/code/timers.js) in the Qt
+JS engine, without Plasma. Requires PySide6 (widget/requirements-dev.txt);
+without it the tests are skipped."""
+
+import json
+import os
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+pytest.importorskip("PySide6.QtQml")
+
+from PySide6.QtCore import QCoreApplication  # noqa: E402
+from PySide6.QtGui import QGuiApplication  # noqa: E402
+from PySide6.QtQml import QJSEngine  # noqa: E402
+
+JS = Path(__file__).resolve().parents[2] / "package" / "contents" / "code" / "timers.js"
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    return QGuiApplication.instance() or QGuiApplication([])
+
+
+@pytest.fixture(scope="module")
+def call(qapp):
+    _ = QCoreApplication.instance()
+    engine = QJSEngine()
+    result = engine.evaluate(JS.read_text(encoding="utf-8").replace(".pragma library", "", 1))
+    assert not result.isError(), result.toString()
+
+    def run(name, *args):
+        value = engine.evaluate(f"JSON.stringify({name}.apply(null, {json.dumps(list(args))}))")
+        assert not value.isError(), value.toString()
+        text = value.toString()
+        return None if text == "undefined" else json.loads(text)
+
+    return run
+
+
+def test_tr_english_and_polish(call):
+    assert call("tr", "en", "Timers and Alarms") == "Timers and Alarms"
+    assert call("tr", "pl", "Timers and Alarms") == "Timery i alarmy"
+    assert call("tr", "pl", "Next timer: %1 — %2", "Pasta", "03:42") == "Najbliższy timer: Pasta — 03:42"
+    # Unknown strings pass through unchanged in both languages.
+    assert call("tr", "pl", "Something untranslated") == "Something untranslated"
+
+
+@pytest.mark.parametrize(
+    ("seconds", "expected"),
+    [(0, "00:00"), (65, "01:05"), (3599, "59:59"), (3600, "1:00:00"), (3661, "1:01:01"), (-30, "00:00")],
+)
+def test_format_remaining(call, seconds, expected):
+    assert call("formatRemaining", seconds) == expected
+
+
+def test_format_remaining_missing(call):
+    assert call("formatRemaining", None) == "--:--"
+
+
+def test_format_clock_today_and_other_day(call):
+    now = datetime.now().astimezone()
+    today_0730 = now.replace(hour=7, minute=30, second=0, microsecond=0)
+    assert call("formatClock", today_0730.timestamp(), now.timestamp()) == "07:30"
+    other = today_0730 + timedelta(days=2)
+    expected = other.strftime("%d.%m 07:30")
+    assert call("formatClock", other.timestamp(), now.timestamp()) == expected
+
+
+def test_build_timer_rows_sorting_and_remaining(call):
+    now = 1_700_000_000.0
+    timers = [
+        {"id": "done1", "name": "Done", "status": "done"},
+        {"id": "run2", "name": "Later", "status": "running", "ends_at": now + 600},
+        {"id": "pause1", "name": "Paused", "status": "paused", "remaining_seconds": 42},
+        {"id": "run1", "name": "Soon", "status": "running", "ends_at": now + 60},
+        {"id": "off1", "name": "Off", "status": "disabled"},
+    ]
+    rows = call("buildTimerRows", timers, now)
+    assert [r["id"] for r in rows] == ["run1", "run2", "pause1", "done1", "off1"]
+    by_id = {r["id"]: r for r in rows}
+    assert by_id["run1"]["remainingSeconds"] == 60
+    assert by_id["pause1"]["remainingSeconds"] == 42
+    assert by_id["done1"]["remainingSeconds"] is None
+
+
+def test_build_alarm_rows_sorting(call):
+    alarms = [
+        {"id": "off1", "time": "07:00", "enabled": False, "next_at": None},
+        {"id": "late", "time": "09:00", "enabled": True, "next_at": 2000},
+        {"id": "soon", "time": "07:30", "enabled": True, "next_at": 1000},
+    ]
+    rows = call("buildAlarmRows", alarms)
+    assert [r["id"] for r in rows] == ["soon", "late", "off1"]
+    assert rows[0]["nextAt"] == 1000
+
+
+def test_enabled_presets_filter_order_and_label(call):
+    presets = [
+        {"id": "b", "name": "", "duration_seconds": 300, "enabled": True, "order": 1},
+        {"id": "a", "name": "Tea", "duration_seconds": 180, "enabled": True, "order": 0},
+        {"id": "off", "name": "Off", "duration_seconds": 60, "enabled": False, "order": 2},
+    ]
+    enabled = call("enabledPresets", presets)
+    assert [p["id"] for p in enabled] == ["a", "b"]
+    assert call("presetLabel", enabled[0]) == "Tea"
+    assert call("presetLabel", enabled[1]) == "05:00"
+
+
+def test_status_label(call):
+    assert call("statusLabel", "en", "running") == "Running"
+    assert call("statusLabel", "pl", "paused") == "Wstrzymany"
+    assert call("statusLabel", "pl", "ringing") == "Dzwoni"

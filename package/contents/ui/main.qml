@@ -1,10 +1,9 @@
 /*
-    Timers and Alarms: Plasma 6 widget (skeleton).
+    Timers and Alarms: Plasma 6 widget root (docs/PROJECT.md).
 
-    The widget is only an interface: timers, alarms and all decisions live
-    in the backend service (docs/PROJECT.md). This skeleton only proves
-    that the plasmoid loads in the tray and in plasmoidviewer; the real
-    popup (quick timers, lists, editors) arrives in later stages.
+    The widget is only an interface: all state lives in the backend
+    (local HTTP JSON API). This root polls /summary for the tray icon and
+    tooltip, and /state while the popup is expanded.
 */
 import QtQuick
 
@@ -12,29 +11,225 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 
+import "../code/timers.js" as Timers
+
 PlasmoidItem {
     id: root
+
+    // Last successful GET /state and GET /summary payloads (or null).
+    property var stateData: null
+    property var summaryData: null
+    property bool backendOnline: false
+    property string backendError: ""
+    // Epoch seconds of the last poll; drives countdown rendering.
+    property real nowSeconds: Date.now() / 1000
+
+    readonly property string language: Plasmoid.configuration.language
+    readonly property bool hasActive: summaryData
+        ? (summaryData.active_timers > 0 || summaryData.active_alarms > 0)
+        : false
 
     Plasmoid.icon: "alarmclock"
     Plasmoid.status: PlasmaCore.Types.ActiveStatus
 
-    toolTipMainText: i18n("Timers and Alarms")
-    toolTipSubText: i18n("No timers or alarms yet")
-
-    preferredRepresentation: Plasmoid.formFactor === PlasmaCore.Types.Planar ? fullRepresentation : null
-
-    compactRepresentation: Kirigami.Icon {
-        source: "alarmclock"
-        active: true
+    toolTipMainText: Timers.tr(root.language, "Timers and Alarms")
+    toolTipSubText: {
+        if (!root.backendOnline) {
+            return root.backendError.length > 0
+                ? root.backendError
+                : Timers.tr(root.language, "Backend offline")
+        }
+        if (!root.summaryData) {
+            return "";
+        }
+        var lines = [];
+        var nextTimer = root.summaryData.next_timer;
+        if (nextTimer) {
+            lines.push(Timers.tr(root.language, "Next timer: %1 — %2",
+                                 nextTimer.name || Timers.tr(root.language, "Timers"),
+                                 Timers.formatRemaining(nextTimer.remaining_seconds)));
+        }
+        var nextAlarm = root.summaryData.next_alarm;
+        if (nextAlarm) {
+            lines.push(Timers.tr(root.language, "Next alarm: %1 — %2",
+                                 nextAlarm.name || Timers.tr(root.language, "Alarm"),
+                                 Timers.formatClock(nextAlarm.at, root.nowSeconds)));
+        }
+        if (root.summaryData.active_timers > 0) {
+            lines.push(Timers.tr(root.language, "Active timers: %1", root.summaryData.active_timers));
+        }
+        if (root.summaryData.active_alarms > 0) {
+            lines.push(Timers.tr(root.language, "Active alarms: %1", root.summaryData.active_alarms));
+        }
+        return lines.join("\n");
     }
 
-    fullRepresentation: Item {
-        Kirigami.PlaceholderMessage {
-            anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.largeSpacing * 2
-            icon.name: "alarmclock"
-            text: i18n("Timers and Alarms")
-            explanation: i18n("Under development — the backend service and timer lists are being built (docs/PROJECT.md, Roadmap).")
+    switchWidth: Kirigami.Units.gridUnit * 24
+    switchHeight: Kirigami.Units.gridUnit * 30
+    preferredRepresentation: Plasmoid.formFactor === PlasmaCore.Types.Planar ? fullRepresentation : null
+
+    compactRepresentation: CompactRepresentation {
+        hasActive: root.hasActive
+        onClicked: root.expanded = !root.expanded
+    }
+
+    fullRepresentation: FullRepresentation {
+        stateData: root.stateData
+        summaryData: root.summaryData
+        online: root.backendOnline
+        errorText: root.backendError
+        nowSeconds: root.nowSeconds
+        language: root.language
+
+        onRefreshRequested: root.refreshAll()
+        onCreateTimerRequested: payload => root.postJson("/timers", payload, function () { root.refreshState(); root.refreshSummary(); })
+        onCreateAlarmRequested: payload => root.postJson("/alarms", payload, function () { root.refreshState(); root.refreshSummary(); })
+        onTimerActionRequested: (id, action, payload) => root.postJson("/timers/" + id + "/" + action, payload || {}, function () { root.refreshState(); root.refreshSummary(); })
+        onAlarmActionRequested: (id, action, payload) => root.postJson("/alarms/" + id + "/" + action, payload || {}, function () { root.refreshState(); root.refreshSummary(); })
+        onDeleteTimerRequested: id => root.deleteJson("/timers/" + id, function () { root.refreshState(); root.refreshSummary(); })
+        onDeleteAlarmRequested: id => root.deleteJson("/alarms/" + id, function () { root.refreshState(); root.refreshSummary(); })
+        onStartPresetRequested: id => root.postJson("/presets/" + id + "/start", {}, function () { root.refreshState(); root.refreshSummary(); })
+    }
+
+    // ---- HTTP communication ---------------------------------------------------
+
+    function request(method, path, payload, onSuccess, onFailure) {
+        var base = Plasmoid.configuration.backendUrl.replace(/\/+$/, "");
+        var xhr = new XMLHttpRequest();
+        var finished = false;
+        xhr.timeout = 8000;
+        xhr.ontimeout = function () {
+            if (finished) {
+                return;
+            }
+            finished = true;
+            onFailure(Timers.tr(root.language, "Timed out waiting for backend"));
+        };
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== XMLHttpRequest.DONE || finished) {
+                return;
+            }
+            finished = true;
+            if (xhr.status !== 200 && xhr.status !== 201) {
+                var message = xhr.status === 0
+                    ? Timers.tr(root.language, "Backend does not respond")
+                    : Timers.tr(root.language, "Backend error (HTTP %1)", xhr.status);
+                if (xhr.status > 0 && xhr.responseText) {
+                    try {
+                        var err = JSON.parse(xhr.responseText);
+                        if (err && err.error) {
+                            message = err.error;
+                        }
+                    } catch (e) {
+                        // keep the generic HTTP message
+                    }
+                }
+                onFailure(message);
+                return;
+            }
+            var data = null;
+            if (xhr.responseText) {
+                try {
+                    data = JSON.parse(xhr.responseText);
+                } catch (e) {
+                    onFailure(Timers.tr(root.language, "Invalid backend response"));
+                    return;
+                }
+            }
+            onSuccess(data);
+        };
+        xhr.open(method, base + path);
+        if (payload !== null && payload !== undefined) {
+            xhr.setRequestHeader("Content-Type", "application/json");
+            xhr.send(JSON.stringify(payload));
+        } else {
+            xhr.send();
         }
+    }
+
+    function postJson(path, payload, onSuccess) {
+        request("POST", path, payload, function (data) {
+            root.backendOnline = true;
+            root.backendError = "";
+            if (onSuccess) {
+                onSuccess(data);
+            }
+        }, function (message) {
+            root.backendOnline = false;
+            root.backendError = message;
+        });
+    }
+
+    function deleteJson(path, onSuccess) {
+        request("DELETE", path, null, function (data) {
+            root.backendOnline = true;
+            root.backendError = "";
+            if (onSuccess) {
+                onSuccess(data);
+            }
+        }, function (message) {
+            root.backendOnline = false;
+            root.backendError = message;
+        });
+    }
+
+    function refreshSummary() {
+        root.nowSeconds = Date.now() / 1000;
+        request("GET", "/summary", null, function (data) {
+            root.summaryData = data;
+            root.backendOnline = true;
+            root.backendError = "";
+        }, function (message) {
+            root.backendOnline = false;
+            root.backendError = message;
+        });
+    }
+
+    function refreshState() {
+        root.nowSeconds = Date.now() / 1000;
+        request("GET", "/state", null, function (data) {
+            root.stateData = data ? data.state : null;
+            root.backendOnline = true;
+            root.backendError = "";
+        }, function (message) {
+            root.backendOnline = false;
+            root.backendError = message;
+        });
+    }
+
+    function refreshAll() {
+        refreshSummary();
+        refreshState();
+    }
+
+    Timer {
+        interval: Math.max(1, Plasmoid.configuration.refreshSeconds) * 1000
+        running: true
+        repeat: true
+        onTriggered: root.refreshSummary()
+    }
+
+    Timer {
+        interval: 1000
+        running: root.expanded
+        repeat: true
+        onTriggered: root.refreshState()
+    }
+
+    onExpandedChanged: {
+        if (expanded) {
+            root.refreshState();
+            root.refreshSummary();
+        }
+    }
+
+    Component.onCompleted: {
+        Timers.LANGUAGE = root.language;
+        root.refreshSummary();
+    }
+
+    Connections {
+        target: Plasmoid.configuration
+        function onLanguageChanged() { Timers.LANGUAGE = root.language; }
     }
 }

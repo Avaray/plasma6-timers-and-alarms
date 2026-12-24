@@ -1,0 +1,34 @@
+/*
+    Tray icon: alarm clock glyph. Full color/opacity while anything is
+    active (running/paused timer or enabled alarm), dimmed otherwise.
+    The author-supplied SVG replaces the theme icon in a later stage.
+*/
+import QtQuick
+import QtQuick.Layouts
+
+import org.kde.kirigami as Kirigami
+
+Item {
+    id: compact
+
+    property bool hasActive: false
+
+    signal clicked()
+
+    Layout.minimumWidth: Kirigami.Units.iconSizes.small
+    Layout.minimumHeight: Kirigami.Units.iconSizes.small
+    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+
+    Kirigami.Icon {
+        anchors.fill: parent
+        source: "alarmclock"
+        active: compact.hasActive
+        opacity: compact.hasActive ? 1.0 : 0.55
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: compact.clicked()
+    }
+}

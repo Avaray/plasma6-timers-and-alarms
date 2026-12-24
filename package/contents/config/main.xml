@@ -5,8 +5,22 @@
       http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
   <kcfgfile name=""/>
 
-  <!-- Widget appearance only. Timers, alarms, presets and sound settings
-       belong to the backend (docs/PROJECT.md, Data model). -->
+  <!-- Widget appearance and connection only. Timers, alarms, presets and
+       sound settings belong to the backend (docs/PROJECT.md, Data model). -->
   <group name="General">
+    <entry name="language" type="String">
+      <label>Widget language (en/pl); applied immediately.</label>
+      <default>en</default>
+    </entry>
+    <entry name="backendUrl" type="String">
+      <label>Backend address (local server that keeps timers and alarms).</label>
+      <default>http://127.0.0.1:8788</default>
+    </entry>
+    <entry name="refreshSeconds" type="Int">
+      <label>How often (in seconds) to refresh the tray summary.</label>
+      <default>5</default>
+      <min>1</min>
+      <max>60</max>
+    </entry>
   </group>
 </kcfg>

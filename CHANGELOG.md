@@ -21,3 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `install.sh`/`uninstall.sh` and `scripts/dev.sh` (`setup`/`test`/`lint`/`fmt`).
 - Backend test suite (77 tests: model, store, scheduler, HTTP API, CLI,
   sound/notify) with a fake clock.
+- Widget popup: tray icon with active state and tooltip (next timer/alarm,
+  active counts), quick-timer preset chips, Timers/Alarms tabs with
+  pause/resume and enable/disable actions, add-timer/add-alarm forms.
+- Widget settings page: language (EN/PL), backend address, refresh interval.
+- `GET /state` enriches alarms with backend-computed `next_at`.
+- Headless widget JS tests (`scripts/dev.sh widget-test`, 13 tests).

@@ -13,7 +13,7 @@ Usage: scripts/dev.sh <command> [args]
   test [...]      run backend tests (arguments go to pytest)
   lint            ruff check + format check
   fmt             ruff format (apply)
-  widget-test     headless QML/JS tests (arrives with the widget UI stage)
+  widget-test     headless QML/JS tests (needs PySide6)
   widget-install  install or upgrade the Plasma widget (kpackagetool6)
   serve [...]     run the backend in the foreground (arguments pass through)
 EOF
@@ -29,7 +29,7 @@ need_widget() {
 case "${1:-help}" in
 setup)
     python3 -m venv "$ROOT/backend/.venv"
-    "$ROOT/backend/.venv/bin/pip" install pytest ruff
+    "$ROOT/backend/.venv/bin/pip" install pytest ruff -r "$ROOT/widget/requirements-dev.txt"
     echo "Done. backend/.venv is ready."
     ;;
 test)
@@ -47,7 +47,10 @@ fmt)
     "$ROOT/backend/.venv/bin/ruff" format "$ROOT/backend/timers_and_alarms" "$ROOT/backend/tests"
     ;;
 widget-test)
-    echo "Widget tests arrive with the widget UI stage (docs/PROJECT.md, Roadmap)."
+    shift
+    [ -x "$PY" ] || { echo "Missing backend/.venv. Run: scripts/dev.sh setup" >&2; exit 1; }
+    "$PY" -c "import PySide6.QtQml" 2>/dev/null || { echo "Missing PySide6. Install: backend/.venv/bin/pip install -r widget/requirements-dev.txt" >&2; exit 1; }
+    QT_QPA_PLATFORM=offscreen "$PY" -m pytest "$ROOT/widget/tests" "$@"
     ;;
 widget-install)
     need_widget

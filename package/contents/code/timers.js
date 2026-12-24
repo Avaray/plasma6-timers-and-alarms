@@ -1,0 +1,228 @@
+.pragma library
+
+/*
+    Widget-side presentation logic: translations, remaining-time and
+    next-alarm formatting, list row building/sorting. Pure functions with
+    no QML or Plasma dependencies, so they can be tested outside Plasma
+    (widget/tests/test_timers_js.py).
+
+    Firing decisions always stay in the backend; this file only formats
+    what the backend already computed (ends_at, next_at).
+*/
+
+var LANGUAGE = "en";
+
+var STRINGS_PL = {
+    "Add alarm": "Dodaj alarm",
+    "Add timer": "Dodaj timer",
+    "Alarms": "Alarmy",
+    "Alarm": "Alarm",
+    "Active timers: %1": "Aktywne timery: %1",
+    "Active alarms: %1": "Aktywne alarmy: %1",
+    "Backend address:": "Adres backendu:",
+    "Backend does not respond": "Backend nie odpowiada",
+    "Backend error (HTTP %1)": "Błąd backendu (HTTP %1)",
+    "Backend offline": "Backend offline",
+    "Backend": "Backend",
+    "General": "Ogólne",
+    "Daily": "Codziennie",
+    "Delete": "Usuń",
+    "Disable": "Wyłącz",
+    "Disabled": "Wyłączony",
+    "Done": "Zakończony",
+    "Enable": "Włącz",
+    "HH:MM": "GG:MM",
+    "Invalid backend response": "Nieprawidłowa odpowiedź backendu",
+    "Invalid time, expected HH:MM": "Nieprawidłowa godzina, oczekiwano GG:MM",
+    "Language:": "Język:",
+    "Name (optional)": "Nazwa (opcjonalnie)",
+    "Next alarm: %1 — %2": "Najbliższy alarm: %1 — %2",
+    "Next timer: %1 — %2": "Najbliższy timer: %1 — %2",
+    "No alarms yet": "Brak alarmów",
+    "No timers yet": "Brak timerów",
+    "Once": "Jednorazowo",
+    "Paused": "Wstrzymany",
+    "Reading refresh (s):": "Odświeżanie odczytów (s):",
+    "Refresh data": "Odśwież dane",
+    "Repeat": "Powtarzanie",
+    "Retry": "Spróbuj ponownie",
+    "Resume": "Wznów",
+    "Ringing": "Dzwoni",
+    "Running": "Działa",
+    "Settings": "Ustawienia",
+    "Stop ringing": "Przestań dzwonić",
+    "Time (HH:MM)": "Godzina (GG:MM)",
+    "Timers": "Timery",
+    "Timers and Alarms": "Timery i alarmy",
+    "Timed out waiting for backend": "Przekroczono czas oczekiwania na backend",
+    "Weekdays": "W dni robocze",
+    "Weekends": "W weekendy",
+    "s": "s",
+    "min": "min",
+    "h": "h"
+};
+
+function _lang(lang) {
+    return lang ? lang : LANGUAGE;
+}
+
+function tr(lang, text) {
+    var useLang = _lang(lang);
+    var template = text;
+    if (useLang === "pl" && STRINGS_PL.hasOwnProperty(text)) {
+        template = STRINGS_PL[text];
+    }
+    var result = template;
+    for (var i = 1; i < arguments.length; ++i) {
+        // arguments[0] is the language, arguments[1] the source text,
+        // so placeholder %i takes arguments[i + 1].
+        result = result.replace("%" + i, String(arguments[i + 1]));
+    }
+    return result;
+}
+
+function isNumber(value) {
+    return typeof value === "number" && isFinite(value);
+}
+
+function pad2(value) {
+    return ("0" + value).slice(-2);
+}
+
+// Seconds -> "MM:SS" under an hour, "H:MM:SS" above. Negative/missing -> "--:--".
+function formatRemaining(seconds) {
+    if (!isNumber(seconds)) {
+        return "--:--";
+    }
+    var total = Math.max(0, Math.floor(seconds));
+    var hours = Math.floor(total / 3600);
+    var minutes = Math.floor((total % 3600) / 60);
+    var secs = total % 60;
+    if (hours > 0) {
+        return hours + ":" + pad2(minutes) + ":" + pad2(secs);
+    }
+    return pad2(minutes) + ":" + pad2(secs);
+}
+
+// Epoch seconds -> local "HH:MM" for today, "DD.MM HH:MM" otherwise.
+function formatClock(epochSeconds, nowSeconds) {
+    if (!isNumber(epochSeconds)) {
+        return "--:--";
+    }
+    var date = new Date(epochSeconds * 1000);
+    var now = isNumber(nowSeconds) ? new Date(nowSeconds * 1000) : new Date();
+    var time = pad2(date.getHours()) + ":" + pad2(date.getMinutes());
+    var sameDay = date.getFullYear() === now.getFullYear()
+        && date.getMonth() === now.getMonth()
+        && date.getDate() === now.getDate();
+    if (sameDay) {
+        return time;
+    }
+    return pad2(date.getDate()) + "." + pad2(date.getMonth() + 1) + " " + time;
+}
+
+function timerRemaining(timer, nowSeconds) {
+    if (!timer) {
+        return null;
+    }
+    if (timer.status === "running" && isNumber(timer.ends_at)) {
+        return Math.max(0, timer.ends_at - nowSeconds);
+    }
+    if (timer.status === "paused" && isNumber(timer.remaining_seconds)) {
+        return timer.remaining_seconds;
+    }
+    if (timer.status === "ringing") {
+        return 0;
+    }
+    return null;
+}
+
+var TIMER_STATUS_ORDER = { running: 0, paused: 1, ringing: 2, done: 3, disabled: 4 };
+
+// Timers enriched with display fields, sorted: running first (soonest
+// deadline first), then the rest by remaining time.
+function buildTimerRows(timers, nowSeconds) {
+    if (!Array.isArray(timers)) {
+        return [];
+    }
+    var rows = timers.map(function (timer) {
+        return {
+            id: timer.id,
+            name: timer.name || "",
+            status: timer.status,
+            sound: timer.sound || "",
+            icon: timer.icon || "",
+            remainingSeconds: timerRemaining(timer, nowSeconds),
+            endsAt: isNumber(timer.ends_at) ? timer.ends_at : null
+        };
+    });
+    rows.sort(function (a, b) {
+        var oa = TIMER_STATUS_ORDER.hasOwnProperty(a.status) ? TIMER_STATUS_ORDER[a.status] : 5;
+        var ob = TIMER_STATUS_ORDER.hasOwnProperty(b.status) ? TIMER_STATUS_ORDER[b.status] : 5;
+        if (oa !== ob) {
+            return oa - ob;
+        }
+        var ka = a.endsAt !== null ? a.endsAt : (a.remainingSeconds !== null ? a.remainingSeconds : Infinity);
+        var kb = b.endsAt !== null ? b.endsAt : (b.remainingSeconds !== null ? b.remainingSeconds : Infinity);
+        return ka - kb;
+    });
+    return rows;
+}
+
+// Alarms enriched with display fields, sorted: enabled by next firing
+// first, disabled last.
+function buildAlarmRows(alarms) {
+    if (!Array.isArray(alarms)) {
+        return [];
+    }
+    var rows = alarms.map(function (alarm) {
+        return {
+            id: alarm.id,
+            name: alarm.name || "",
+            time: alarm.time || "",
+            date: alarm.date || null,
+            repeat: alarm.repeat || "once",
+            weekdays: alarm.weekdays || [],
+            enabled: alarm.enabled === true,
+            nextAt: isNumber(alarm.next_at) ? alarm.next_at : null,
+            sound: alarm.sound || "",
+            icon: alarm.icon || ""
+        };
+    });
+    rows.sort(function (a, b) {
+        if (a.enabled !== b.enabled) {
+            return a.enabled ? -1 : 1;
+        }
+        var ka = a.nextAt !== null ? a.nextAt : Infinity;
+        var kb = b.nextAt !== null ? b.nextAt : Infinity;
+        return ka - kb;
+    });
+    return rows;
+}
+
+// Enabled presets in display order (for the quick-timer chips row).
+function enabledPresets(presets) {
+    if (!Array.isArray(presets)) {
+        return [];
+    }
+    return presets.filter(function (p) { return p.enabled === true; })
+        .sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+}
+
+function presetLabel(preset) {
+    if (preset.name) {
+        return preset.name;
+    }
+    return formatRemaining(preset.duration_seconds);
+}
+
+function statusLabel(lang, status) {
+    switch (status) {
+    case "running": return tr(lang, "Running");
+    case "paused": return tr(lang, "Paused");
+    case "ringing": return tr(lang, "Ringing");
+    case "done": return tr(lang, "Done");
+    case "disabled": return tr(lang, "Disabled");
+    default: return status || "";
+    }
+}

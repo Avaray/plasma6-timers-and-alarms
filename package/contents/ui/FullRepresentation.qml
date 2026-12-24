@@ -1,0 +1,426 @@
+/*
+    Popup window: quick-timer chips, Timers/Alarms tabs with action rows
+    and minimal add forms. All decisions stay in the backend; this view
+    only presents backend state and sends commands (docs/PROJECT.md).
+*/
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as QQC2
+
+import org.kde.plasma.plasmoid
+import org.kde.kirigami as Kirigami
+
+import "../code/timers.js" as Timers
+
+ColumnLayout {
+    id: full
+
+    property var stateData: null
+    property var summaryData: null
+    property bool online: false
+    property string errorText: ""
+    property real nowSeconds: 0
+    property string language: "en"
+
+    signal refreshRequested()
+    signal createTimerRequested(var payload)
+    signal createAlarmRequested(var payload)
+    signal timerActionRequested(string id, string action, var payload)
+    signal alarmActionRequested(string id, string action, var payload)
+    signal deleteTimerRequested(string id)
+    signal deleteAlarmRequested(string id)
+    signal startPresetRequested(string id)
+
+    property string currentTab: "timers"
+    property string formError: ""
+
+    readonly property var timers: stateData && stateData.timers ? stateData.timers : []
+    readonly property var alarms: stateData && stateData.alarms ? stateData.alarms : []
+    readonly property var presets: stateData && stateData.presets ? stateData.presets : []
+    readonly property var timerRows: Timers.buildTimerRows(full.timers, full.nowSeconds)
+    readonly property var alarmRows: Timers.buildAlarmRows(full.alarms)
+    readonly property var quickPresets: Timers.enabledPresets(full.presets)
+
+    Layout.minimumWidth: Kirigami.Units.gridUnit * 24
+    Layout.minimumHeight: Kirigami.Units.gridUnit * 28
+    spacing: Kirigami.Units.smallSpacing
+
+    Component.onCompleted: Timers.LANGUAGE = full.language
+
+    Connections {
+        target: Plasmoid.configuration
+        function onLanguageChanged() { Timers.LANGUAGE = full.language; }
+    }
+
+    function submitTimer() {
+        full.formError = "";
+        var unit = ["s", "min", "h"][timerUnitCombo.currentIndex];
+        full.createTimerRequested({
+            "name": timerNameField.text.trim(),
+            "duration": String(timerValueSpin.value) + unit
+        });
+        timerNameField.text = "";
+    }
+
+    function submitAlarm() {
+        var time = alarmTimeField.text.trim();
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+            full.formError = Timers.tr(full.language, "Invalid time, expected HH:MM");
+            return;
+        }
+        full.formError = "";
+        var repeat = ["once", "daily", "weekdays", "weekends"][alarmRepeatCombo.currentIndex];
+        full.createAlarmRequested({
+            "name": alarmNameField.text.trim(),
+            "time": time,
+            "repeat": repeat
+        });
+        alarmNameField.text = "";
+        alarmTimeField.text = "";
+    }
+
+    // ---- header ------------------------------------------------------------
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Kirigami.Units.smallSpacing
+
+        Kirigami.Heading {
+            Layout.fillWidth: true
+            level: 3
+            text: Timers.tr(full.language, "Timers and Alarms")
+        }
+
+        QQC2.ToolButton {
+            icon.name: "view-refresh"
+            onClicked: full.refreshRequested()
+            QQC2.ToolTip.visible: hovered
+            QQC2.ToolTip.text: Timers.tr(full.language, "Refresh data")
+        }
+    }
+
+    // ---- offline state ------------------------------------------------------
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        visible: !full.online && full.stateData === null
+        spacing: Kirigami.Units.smallSpacing
+
+        Kirigami.PlaceholderMessage {
+            Layout.fillWidth: true
+            icon.name: "network-disconnect"
+            text: Timers.tr(full.language, "Backend offline")
+            explanation: full.errorText
+        }
+
+        QQC2.Button {
+            Layout.alignment: Qt.AlignHCenter
+            text: Timers.tr(full.language, "Retry")
+            icon.name: "view-refresh"
+            onClicked: full.refreshRequested()
+        }
+    }
+
+    // ---- quick timers --------------------------------------------------------
+
+    Flow {
+        Layout.fillWidth: true
+        spacing: Kirigami.Units.smallSpacing
+        visible: full.online && full.quickPresets.length > 0
+
+        Repeater {
+            model: full.quickPresets
+
+            QQC2.Button {
+                required property var modelData
+                text: Timers.presetLabel(modelData)
+                onClicked: full.startPresetRequested(modelData.id)
+            }
+        }
+    }
+
+    // ---- tabs ------------------------------------------------------------------
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Kirigami.Units.smallSpacing
+        visible: full.online
+
+        QQC2.Button {
+            text: Timers.tr(full.language, "Timers")
+            checkable: true
+            checked: full.currentTab === "timers"
+            onClicked: full.currentTab = "timers"
+        }
+
+        QQC2.Button {
+            text: Timers.tr(full.language, "Alarms")
+            checkable: true
+            checked: full.currentTab === "alarms"
+            onClicked: full.currentTab = "alarms"
+        }
+
+        Item { Layout.fillWidth: true }
+    }
+
+    // ---- add timer form ---------------------------------------------------------
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Kirigami.Units.smallSpacing
+        visible: full.online && full.currentTab === "timers"
+
+        QQC2.TextField {
+            id: timerNameField
+            Layout.fillWidth: true
+            placeholderText: Timers.tr(full.language, "Name (optional)")
+            onAccepted: full.submitTimer()
+        }
+
+        QQC2.SpinBox {
+            id: timerValueSpin
+            from: 1
+            to: 999
+            editable: true
+            value: 10
+            onActiveFocusChanged: {
+                if (!activeFocus) {
+                    value = valueFromText(timerValueSpin.editText, locale)
+                }
+            }
+        }
+
+        QQC2.ComboBox {
+            id: timerUnitCombo
+            model: ["s", "min", "h"]
+            currentIndex: 1
+            implicitWidth: Kirigami.Units.gridUnit * 3.4
+        }
+
+        QQC2.Button {
+            text: Timers.tr(full.language, "Add timer")
+            icon.name: "list-add"
+            onClicked: full.submitTimer()
+        }
+    }
+
+    // ---- add alarm form ---------------------------------------------------------
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Kirigami.Units.smallSpacing
+        visible: full.online && full.currentTab === "alarms"
+
+        QQC2.TextField {
+            id: alarmNameField
+            Layout.fillWidth: true
+            placeholderText: Timers.tr(full.language, "Name (optional)")
+        }
+
+        QQC2.TextField {
+            id: alarmTimeField
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 5
+            placeholderText: "07:30"
+            inputMethodHints: Qt.ImhDigitsOnly
+            onAccepted: full.submitAlarm()
+        }
+
+        QQC2.ComboBox {
+            id: alarmRepeatCombo
+            model: [
+                Timers.tr(full.language, "Once"),
+                Timers.tr(full.language, "Daily"),
+                Timers.tr(full.language, "Weekdays"),
+                Timers.tr(full.language, "Weekends")
+            ]
+            implicitWidth: Kirigami.Units.gridUnit * 7
+        }
+
+        QQC2.Button {
+            text: Timers.tr(full.language, "Add alarm")
+            icon.name: "list-add"
+            onClicked: full.submitAlarm()
+        }
+    }
+
+    QQC2.Label {
+        Layout.fillWidth: true
+        visible: full.formError.length > 0
+        color: Kirigami.Theme.negativeTextColor
+        text: full.formError
+    }
+
+    Kirigami.Separator {
+        Layout.fillWidth: true
+        visible: full.online
+    }
+
+    // ---- timers list ------------------------------------------------------------
+
+    Kirigami.PlaceholderMessage {
+        Layout.fillWidth: true
+        visible: full.online && full.currentTab === "timers" && full.timerRows.length === 0
+        icon.name: "alarmclock"
+        text: Timers.tr(full.language, "No timers yet")
+    }
+
+    QQC2.ScrollView {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        visible: full.online && full.currentTab === "timers" && full.timerRows.length > 0
+        clip: true
+        QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
+
+        ListView {
+            id: timerList
+            model: full.timerRows
+            spacing: 1
+
+            delegate: Rectangle {
+                required property var modelData
+                required property int index
+
+                width: timerList.width
+                height: Kirigami.Units.gridUnit * 2
+                color: index % 2 === 1
+                    ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.04)
+                    : "transparent"
+                opacity: modelData.status === "disabled" ? 0.55 : 1.0
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Kirigami.Units.smallSpacing
+                    anchors.rightMargin: Kirigami.Units.smallSpacing
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Rectangle {
+                        width: 8
+                        height: 8
+                        radius: 4
+                        color: modelData.status === "running" ? "#49C949"
+                            : modelData.status === "ringing" ? Kirigami.Theme.negativeTextColor
+                            : Kirigami.Theme.neutralTextColor
+                    }
+
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: modelData.name.length > 0 ? modelData.name : Timers.formatRemaining(modelData.remainingSeconds)
+                    }
+
+                    QQC2.Label {
+                        font.bold: true
+                        visible: modelData.remainingSeconds !== null
+                        text: Timers.formatRemaining(modelData.remainingSeconds)
+                    }
+
+                    QQC2.Label {
+                        opacity: 0.75
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        text: Timers.statusLabel(full.language, modelData.status)
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: modelData.status === "running" ? "media-playback-pause" : "media-playback-start"
+                        visible: modelData.status !== "disabled"
+                        onClicked: {
+                            if (modelData.status === "running") {
+                                full.timerActionRequested(modelData.id, "pause", {});
+                            } else if (modelData.status === "paused") {
+                                full.timerActionRequested(modelData.id, "resume", {});
+                            } else if (modelData.status === "ringing") {
+                                full.timerActionRequested(modelData.id, "pause", {});
+                            } else if (modelData.status === "done") {
+                                full.timerActionRequested(modelData.id, "resume", {});
+                            }
+                        }
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.text: modelData.status === "running"
+                            ? Timers.tr(full.language, "Paused")
+                            : Timers.tr(full.language, "Resume")
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: "edit-delete"
+                        onClicked: full.deleteTimerRequested(modelData.id)
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.text: Timers.tr(full.language, "Delete")
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- alarms list --------------------------------------------------------------
+
+    Kirigami.PlaceholderMessage {
+        Layout.fillWidth: true
+        visible: full.online && full.currentTab === "alarms" && full.alarmRows.length === 0
+        icon.name: "alarmclock"
+        text: Timers.tr(full.language, "No alarms yet")
+    }
+
+    QQC2.ScrollView {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        visible: full.online && full.currentTab === "alarms" && full.alarmRows.length > 0
+        clip: true
+        QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
+
+        ListView {
+            id: alarmList
+            model: full.alarmRows
+            spacing: 1
+
+            delegate: Rectangle {
+                required property var modelData
+                required property int index
+
+                width: alarmList.width
+                height: Kirigami.Units.gridUnit * 2
+                color: index % 2 === 1
+                    ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.04)
+                    : "transparent"
+                opacity: modelData.enabled ? 1.0 : 0.55
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Kirigami.Units.smallSpacing
+                    anchors.rightMargin: Kirigami.Units.smallSpacing
+                    spacing: Kirigami.Units.smallSpacing
+
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: modelData.name.length > 0 ? modelData.name : modelData.time
+                    }
+
+                    QQC2.Label {
+                        font.bold: true
+                        text: modelData.enabled && modelData.nextAt !== null
+                            ? Timers.formatClock(modelData.nextAt, full.nowSeconds)
+                            : modelData.time
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: "power-off"
+                        checked: modelData.enabled
+                        checkable: true
+                        onClicked: full.alarmActionRequested(modelData.id, "toggle", {})
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.text: modelData.enabled
+                            ? Timers.tr(full.language, "Disable")
+                            : Timers.tr(full.language, "Enable")
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: "edit-delete"
+                        onClicked: full.deleteAlarmRequested(modelData.id)
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.text: Timers.tr(full.language, "Delete")
+                    }
+                }
+            }
+        }
+    }
+}
