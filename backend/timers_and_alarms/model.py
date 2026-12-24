@@ -11,7 +11,7 @@ import re
 import secrets
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 SCHEMA_VERSION = 1
@@ -360,6 +360,9 @@ def next_occurrence(alarm: Alarm, now_ts: float) -> float | None:
     now_local = datetime.fromtimestamp(now_ts, tz)
     if alarm.snooze_until is not None and alarm.snooze_until > now_ts:
         return float(alarm.snooze_until)
+    if alarm.repeat == "once" and alarm.date:
+        candidate = _at(alarm, date.fromisoformat(alarm.date), tz).timestamp()
+        return candidate if candidate > now_ts else None
     for delta in range(0, 9):
         day = (now_local + timedelta(days=delta)).date()
         if alarm.repeat == "once" and alarm.date:
@@ -378,6 +381,9 @@ def latest_occurrence(alarm: Alarm, now_ts: float) -> tuple[float, str] | None:
     if alarm.snooze_until is not None and alarm.snooze_until <= now_ts:
         return float(alarm.snooze_until), "snooze"
     tz = local_zone(alarm.timezone)
+    if alarm.repeat == "once" and alarm.date:
+        candidate = _at(alarm, date.fromisoformat(alarm.date), tz).timestamp()
+        return (candidate, "schedule") if candidate <= now_ts else None
     now_local = datetime.fromtimestamp(now_ts, tz)
     for delta in range(0, 9):
         day = (now_local - timedelta(days=delta)).date()

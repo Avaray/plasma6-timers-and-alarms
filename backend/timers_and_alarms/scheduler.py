@@ -39,6 +39,16 @@ class FiredEvent:
     duration_seconds: int  # original duration (timer) — drives extend suggestions
 
 
+def _fired_epoch(key: str) -> float | None:
+    """Epoch parsed from an alarm fired key ("alarm:<id>@<epoch>:<suffix>")."""
+    if "@" not in key:
+        return None
+    try:
+        return float(key.rsplit("@", 1)[1].split(":", 1)[0])
+    except ValueError:
+        return None
+
+
 class Scheduler:
     def __init__(self, state: State, settings: dict, now_fn: Callable[[], float]):
         self.state = state
@@ -106,6 +116,11 @@ class Scheduler:
             return None  # predates the alarm itself (e.g. created today at 07:29, daily 07:30)
         key = alarm_fired_key(alarm, occurrence, suffix)
         if alarm.last_fired_key == key:
+            return None
+        # Clock moved backwards: an older occurrence than the last fired one
+        # must never fire (it belongs to a period already handled).
+        last_fired_at = _fired_epoch(alarm.last_fired_key)
+        if last_fired_at is not None and occurrence < last_fired_at:
             return None
         lateness = now - occurrence
         missed = lateness > MISSED_AFTER_SECONDS
