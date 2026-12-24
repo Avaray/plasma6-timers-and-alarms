@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Notifications go over D-Bus directly (Gio) with our own subscription
+  to `ActionInvoked`/`NotificationClosed`: closing or dismissing a
+  notification now acknowledges the firing immediately (previously
+  `notify-send --wait` sometimes never returned and acknowledgement
+  waited for the client-side timeout). The `notify-send` subprocess
+  remains as a fallback.
+- Notification/About icon follows the theme text color: the symbolic
+  stopwatch variant is used for notifications, and light/dark Breeze
+  text-color variants are installed alongside the hicolor fallback.
+- Timer/alarm lists separate active entries from finished ones with a
+  horizontal separator line.
+
 - Row action icons now tint follows the theme: the custom glyphs are
   shipped in the package and rendered as Kirigami masked icons in the
   theme text color (highlight color when favorited) instead of relying

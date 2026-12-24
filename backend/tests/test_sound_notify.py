@@ -59,7 +59,16 @@ def test_player_chain_prefers_paplay_then_pw_play(monkeypatch, tmp_path):
         sound_module._player_command(path, 50)
 
 
+def _force_subprocess(monkeypatch):
+    def no_dbus(*_args, **_kwargs):
+        raise notify_module.NotifyError("no dbus")
+
+    monkeypatch.setattr(notify_module, "_send_via_dbus", no_dbus)
+
+
 def test_notify_missing_binary_raises_clear_error(monkeypatch):
+    _force_subprocess(monkeypatch)
+
     def raising_run(*_args, **_kwargs):
         raise FileNotFoundError("no notify-send")
 
@@ -69,6 +78,7 @@ def test_notify_missing_binary_raises_clear_error(monkeypatch):
 
 
 def test_notify_returns_chosen_action(monkeypatch):
+    _force_subprocess(monkeypatch)
     captured = {}
 
     class Result:
@@ -85,12 +95,24 @@ def test_notify_returns_chosen_action(monkeypatch):
     assert "--action=ext1=+1 min" in captured["command"]
     assert "--wait" in captured["command"]
     assert "--app-name=Timers and Alarms" in captured["command"]
-    assert "--icon=io.github.avaray.timersandalarms" in captured["command"]
+    assert "--icon=io.github.avaray.timersandalarms-symbolic" in captured["command"]
 
 
 def test_notify_wait_timeout_returns_none(monkeypatch):
+    _force_subprocess(monkeypatch)
+
     def timing_out_run(*_args, **_kwargs):
         raise subprocess.TimeoutExpired("notify-send", 5)
 
     monkeypatch.setattr(notify_module.subprocess, "run", timing_out_run)
     assert notify_module.send("Tea", "Timer finished", [("stop", "Stop")], timeout_seconds=5) is None
+
+
+def test_notify_prefers_dbus(monkeypatch):
+    monkeypatch.setattr(notify_module, "_send_via_dbus", lambda *a, **k: "ext1")
+
+    def no_subprocess(*_args, **_kwargs):
+        raise AssertionError("subprocess fallback must not run")
+
+    monkeypatch.setattr(notify_module.subprocess, "run", no_subprocess)
+    assert notify_module.send("Tea", "Timer finished", [("stop", "Stop")]) == "ext1"
