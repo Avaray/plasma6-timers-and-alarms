@@ -28,6 +28,9 @@ mkdir -p "$SHARE/backend" "$SHARE/sounds" "$BIN_DIR"
 rm -rf "$SHARE/backend/timers_and_alarms"
 cp -r "$ROOT/backend/timers_and_alarms" "$SHARE/backend/timers_and_alarms"
 cp "$ROOT/package/contents/sounds/"*.wav "$SHARE/sounds/" 2>/dev/null || true
+mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
+cp "$ROOT/package/contents/icons/io.github.avaray.timersandalarms.svg" \
+    "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/io.github.avaray.timersandalarms.svg"
 cat > "$BIN_DIR/timers-and-alarms" <<EOF
 #!/bin/sh
 PYTHONPATH="$SHARE/backend\${PYTHONPATH:+:\$PYTHONPATH}" exec python3 -m timers_and_alarms "\$@"
