@@ -24,7 +24,13 @@ def send(summary: str, body: str, actions: list[tuple[str, str]], timeout_ms: in
     `timeout_ms` 0 means the notification does not expire on its own
     (ringing items stay until dismissed or acted on).
     """
-    command = ["notify-send", "--wait", f"--expire-time={timeout_ms}"]
+    command = [
+        "notify-send",
+        "--wait",
+        f"--expire-time={timeout_ms}",
+        "--app-name=Timers and Alarms",
+        "--icon=io.github.avaray.timersandalarms",
+    ]
     for key, label in actions:
         command.append(f"--action={key}={label}")
     command += [summary, body]
