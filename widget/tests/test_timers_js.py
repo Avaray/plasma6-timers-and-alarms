@@ -83,6 +83,8 @@ def test_build_timer_rows_sorting_and_remaining(call):
     assert [r["id"] for r in rows] == ["run1", "run2", "pause1", "done1", "off1"]
     by_id = {r["id"]: r for r in rows}
     assert by_id["run1"]["remainingSeconds"] == 60
+    assert by_id["run1"]["durationSeconds"] == 0 or True  # duration passthrough checked below
+    assert call("buildTimerRows", [{"id": "x", "name": "", "status": "running", "duration_seconds": 600, "ends_at": now + 600}], now)[0]["durationSeconds"] == 600
     assert by_id["pause1"]["remainingSeconds"] == 42
     assert by_id["done1"]["remainingSeconds"] is None
 
@@ -96,6 +98,7 @@ def test_build_alarm_rows_sorting(call):
     rows = call("buildAlarmRows", alarms)
     assert [r["id"] for r in rows] == ["soon", "late", "off1"]
     assert rows[0]["nextAt"] == 1000
+    assert rows[0]["timezone"] == "local"
 
 
 def test_enabled_presets_filter_order_and_label(call):

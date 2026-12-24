@@ -1,0 +1,126 @@
+/*
+    Edit-timer dialog. Created on demand by FullRepresentation (Component.createObject),
+    populated from the timer item, emits saveRequested with a PATCH payload.
+    Duration is sent as backend grammar text ("90s", "10m", "1h30m") so the
+    backend stays the single place that parses durations.
+*/
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as QQC2
+
+import org.kde.kirigami as Kirigami
+
+import "../code/timers.js" as Timers
+
+QQC2.Dialog {
+    id: dialog
+
+    property var timerItem: null
+    property var soundNames: []
+    property string language: "en"
+
+    signal saveRequested(var payload)
+    signal soundTestRequested(string sound)
+
+    title: Timers.tr(dialog.language, "Edit timer")
+    modal: true
+    standardButtons: QQC2.Dialog.Ok | QQC2.Dialog.Cancel
+    anchors.centerIn: parent
+    width: Math.min(parent ? parent.width * 0.92 : 400, Kirigami.Units.gridUnit * 24)
+
+    onAboutToShow: {
+        if (!dialog.timerItem) {
+            return;
+        }
+        nameField.text = dialog.timerItem.name || "";
+        var seconds = dialog.timerItem.durationSeconds || 0;
+        if (seconds > 0 && seconds % 3600 === 0) {
+            unitCombo.currentIndex = 2;
+            valueSpin.value = seconds / 3600;
+        } else if (seconds > 0 && seconds % 60 === 0) {
+            unitCombo.currentIndex = 1;
+            valueSpin.value = seconds / 60;
+        } else {
+            unitCombo.currentIndex = 0;
+            valueSpin.value = Math.max(1, seconds);
+        }
+        soundCombo.currentText = dialog.timerItem.sound || "";
+    }
+
+    onAccepted: {
+        var unit = ["s", "min", "h"][unitCombo.currentIndex];
+        dialog.saveRequested({
+            "name": nameField.text.trim(),
+            "duration": String(valueSpin.value) + unit,
+            "sound": soundCombo.currentText.trim()
+        });
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: Kirigami.Units.smallSpacing
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Name (optional)")
+            }
+
+            QQC2.TextField {
+                id: nameField
+                Layout.fillWidth: true
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Duration:")
+            }
+
+            QQC2.SpinBox {
+                id: valueSpin
+                from: 1
+                to: 999
+                editable: true
+                onActiveFocusChanged: {
+                    if (!activeFocus) {
+                        value = valueFromText(valueSpin.editText, locale)
+                    }
+                }
+            }
+
+            QQC2.ComboBox {
+                id: unitCombo
+                model: ["s", "min", "h"]
+                implicitWidth: Kirigami.Units.gridUnit * 3.4
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Sound:")
+            }
+
+            QQC2.ComboBox {
+                id: soundCombo
+                Layout.fillWidth: true
+                editable: true
+                model: dialog.soundNames
+            }
+
+            QQC2.Button {
+                text: Timers.tr(dialog.language, "Test")
+                icon.name: "media-playback-start"
+                onClicked: dialog.soundTestRequested(soundCombo.currentText.trim())
+            }
+        }
+    }
+}

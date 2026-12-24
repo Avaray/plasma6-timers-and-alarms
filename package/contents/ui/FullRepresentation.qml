@@ -30,6 +30,13 @@ ColumnLayout {
     signal deleteTimerRequested(string id)
     signal deleteAlarmRequested(string id)
     signal startPresetRequested(string id)
+    signal timerPatchRequested(string id, var payload)
+    signal alarmPatchRequested(string id, var payload)
+    signal duplicateTimerRequested(string id)
+    signal duplicateAlarmRequested(string id)
+    signal soundTestRequested(string sound)
+
+    property var soundNames: []
 
     property string currentTab: "timers"
     property string formError: ""
@@ -79,6 +86,54 @@ ColumnLayout {
         alarmTimeField.text = "";
     }
 
+    Component {
+        id: editTimerComponent
+
+        EditTimerDialog {}
+    }
+
+    Component {
+        id: editAlarmComponent
+
+        EditAlarmDialog {}
+    }
+
+    function openEditTimer(item) {
+        var dlg = editTimerComponent.createObject(full);
+        dlg.timerItem = item;
+        dlg.soundNames = full.soundNames;
+        dlg.language = full.language;
+        dlg.saveRequested.connect(function (payload) {
+            full.timerPatchRequested(item.id, payload);
+            dlg.destroy();
+        });
+        dlg.soundTestRequested.connect(function (sound) {
+            full.soundTestRequested(sound);
+        });
+        dlg.rejected.connect(function () {
+            dlg.destroy();
+        });
+        dlg.open();
+    }
+
+    function openEditAlarm(item) {
+        var dlg = editAlarmComponent.createObject(full);
+        dlg.alarmItem = item;
+        dlg.soundNames = full.soundNames;
+        dlg.language = full.language;
+        dlg.saveRequested.connect(function (payload) {
+            full.alarmPatchRequested(item.id, payload);
+            dlg.destroy();
+        });
+        dlg.soundTestRequested.connect(function (sound) {
+            full.soundTestRequested(sound);
+        });
+        dlg.rejected.connect(function () {
+            dlg.destroy();
+        });
+        dlg.open();
+    }
+
     // ---- header ------------------------------------------------------------
 
     RowLayout {
@@ -119,6 +174,14 @@ ColumnLayout {
             icon.name: "view-refresh"
             onClicked: full.refreshRequested()
         }
+    }
+
+    QQC2.Label {
+        Layout.fillWidth: true
+        visible: full.online && full.errorText.length > 0
+        color: Kirigami.Theme.negativeTextColor
+        wrapMode: Text.WordWrap
+        text: full.errorText
     }
 
     // ---- quick timers --------------------------------------------------------
@@ -341,6 +404,44 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
+                        icon.name: "document-edit"
+                        onClicked: full.openEditTimer(modelData)
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.text: Timers.tr(full.language, "Edit timer")
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: "edit-copy"
+                        onClicked: full.duplicateTimerRequested(modelData.id)
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.text: Timers.tr(full.language, "Duplicate")
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: "list-add"
+                        onClicked: addTimeMenu.popup()
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.text: Timers.tr(full.language, "Add 5 min")
+
+                        QQC2.Menu {
+                            id: addTimeMenu
+
+                            QQC2.MenuItem {
+                                text: Timers.tr(full.language, "Add 1 min")
+                                onTriggered: full.timerActionRequested(modelData.id, "extend", { "duration_seconds": 60 })
+                            }
+                            QQC2.MenuItem {
+                                text: Timers.tr(full.language, "Add 5 min")
+                                onTriggered: full.timerActionRequested(modelData.id, "extend", { "duration_seconds": 300 })
+                            }
+                            QQC2.MenuItem {
+                                text: Timers.tr(full.language, "Add 10 min")
+                                onTriggered: full.timerActionRequested(modelData.id, "extend", { "duration_seconds": 600 })
+                            }
+                        }
+                    }
+
+                    QQC2.ToolButton {
                         icon.name: "edit-delete"
                         onClicked: full.deleteTimerRequested(modelData.id)
                         QQC2.ToolTip.visible: hovered
@@ -411,6 +512,44 @@ ColumnLayout {
                         QQC2.ToolTip.text: modelData.enabled
                             ? Timers.tr(full.language, "Disable")
                             : Timers.tr(full.language, "Enable")
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: "document-edit"
+                        onClicked: full.openEditAlarm(modelData)
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.text: Timers.tr(full.language, "Edit alarm")
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: "edit-copy"
+                        onClicked: full.duplicateAlarmRequested(modelData.id)
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.text: Timers.tr(full.language, "Duplicate")
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: "list-add"
+                        onClicked: snoozeMenu.popup()
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.text: Timers.tr(full.language, "Add 5 min")
+
+                        QQC2.Menu {
+                            id: snoozeMenu
+
+                            QQC2.MenuItem {
+                                text: Timers.tr(full.language, "Add 1 min")
+                                onTriggered: full.alarmActionRequested(modelData.id, "extend", { "duration_seconds": 60 })
+                            }
+                            QQC2.MenuItem {
+                                text: Timers.tr(full.language, "Add 5 min")
+                                onTriggered: full.alarmActionRequested(modelData.id, "extend", { "duration_seconds": 300 })
+                            }
+                            QQC2.MenuItem {
+                                text: Timers.tr(full.language, "Add 10 min")
+                                onTriggered: full.alarmActionRequested(modelData.id, "extend", { "duration_seconds": 600 })
+                            }
+                        }
                     }
 
                     QQC2.ToolButton {

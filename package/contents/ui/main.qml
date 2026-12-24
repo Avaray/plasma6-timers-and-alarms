@@ -18,6 +18,7 @@ PlasmoidItem {
 
     // Last successful GET /state and GET /summary payloads (or null).
     property var stateData: null
+    property var soundNamesData: []
     property var summaryData: null
     property bool backendOnline: false
     property string backendError: ""
@@ -80,6 +81,7 @@ PlasmoidItem {
         errorText: root.backendError
         nowSeconds: root.nowSeconds
         language: root.language
+        soundNames: root.soundNamesData
 
         onRefreshRequested: root.refreshAll()
         onCreateTimerRequested: payload => root.postJson("/timers", payload, function () { root.refreshState(); root.refreshSummary(); })
@@ -89,6 +91,11 @@ PlasmoidItem {
         onDeleteTimerRequested: id => root.deleteJson("/timers/" + id, function () { root.refreshState(); root.refreshSummary(); })
         onDeleteAlarmRequested: id => root.deleteJson("/alarms/" + id, function () { root.refreshState(); root.refreshSummary(); })
         onStartPresetRequested: id => root.postJson("/presets/" + id + "/start", {}, function () { root.refreshState(); root.refreshSummary(); })
+        onTimerPatchRequested: (id, payload) => root.patchJson("/timers/" + id, payload, function () { root.refreshState(); root.refreshSummary(); })
+        onAlarmPatchRequested: (id, payload) => root.patchJson("/alarms/" + id, payload, function () { root.refreshState(); root.refreshSummary(); })
+        onDuplicateTimerRequested: id => root.postJson("/timers/" + id + "/duplicate", {}, function () { root.refreshState(); root.refreshSummary(); })
+        onDuplicateAlarmRequested: id => root.postJson("/alarms/" + id + "/duplicate", {}, function () { root.refreshState(); root.refreshSummary(); })
+        onSoundTestRequested: sound => root.postJson("/sound/test", { "sound": sound }, null)
     }
 
     // ---- HTTP communication ---------------------------------------------------
@@ -160,6 +167,19 @@ PlasmoidItem {
         });
     }
 
+    function patchJson(path, payload, onSuccess) {
+        request("PATCH", path, payload, function (data) {
+            root.backendOnline = true;
+            root.backendError = "";
+            if (onSuccess) {
+                onSuccess(data);
+            }
+        }, function (message) {
+            root.backendOnline = false;
+            root.backendError = message;
+        });
+    }
+
     function deleteJson(path, onSuccess) {
         request("DELETE", path, null, function (data) {
             root.backendOnline = true;
@@ -197,6 +217,14 @@ PlasmoidItem {
         });
     }
 
+    function refreshSounds() {
+        request("GET", "/sounds", null, function (data) {
+            root.soundNamesData = data && data.sounds ? data.sounds : [];
+        }, function () {
+            root.soundNamesData = [];
+        });
+    }
+
     function refreshAll() {
         refreshSummary();
         refreshState();
@@ -220,12 +248,14 @@ PlasmoidItem {
         if (expanded) {
             root.refreshState();
             root.refreshSummary();
+            root.refreshSounds();
         }
     }
 
     Component.onCompleted: {
         Timers.LANGUAGE = root.language;
         root.refreshSummary();
+        root.refreshSounds();
     }
 
     Connections {

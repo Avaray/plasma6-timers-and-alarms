@@ -1,0 +1,180 @@
+/*
+    Edit-alarm dialog. Created on demand by FullRepresentation, populated
+    from the alarm item, emits saveRequested with a PATCH payload.
+    Weekday checkboxes only apply to the "custom" repeat rule.
+*/
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as QQC2
+
+import org.kde.kirigami as Kirigami
+
+import "../code/timers.js" as Timers
+
+QQC2.Dialog {
+    id: dialog
+
+    property var alarmItem: null
+    property var soundNames: []
+    property string language: "en"
+
+    signal saveRequested(var payload)
+    signal soundTestRequested(string sound)
+
+    title: Timers.tr(dialog.language, "Edit alarm")
+    modal: true
+    standardButtons: QQC2.Dialog.Ok | QQC2.Dialog.Cancel
+    anchors.centerIn: parent
+    width: Math.min(parent ? parent.width * 0.92 : 440, Kirigami.Units.gridUnit * 27)
+
+    readonly property var repeatValues: ["once", "daily", "weekdays", "weekends", "custom"]
+    readonly property var weekdayBoxes: [monBox, tueBox, wedBox, thuBox, friBox, satBox, sunBox]
+
+    onAboutToShow: {
+        if (!dialog.alarmItem) {
+            return;
+        }
+        nameField.text = dialog.alarmItem.name || "";
+        timeField.text = dialog.alarmItem.time || "";
+        dateField.text = dialog.alarmItem.date || "";
+        var repeatIndex = dialog.repeatValues.indexOf(dialog.alarmItem.repeat || "once");
+        repeatCombo.currentIndex = repeatIndex >= 0 ? repeatIndex : 0;
+        var days = dialog.alarmItem.weekdays || [];
+        for (var i = 0; i < dialog.weekdayBoxes.length; ++i) {
+            dialog.weekdayBoxes[i].checked = days.indexOf(i) >= 0;
+        }
+        enabledBox.checked = dialog.alarmItem.enabled === true;
+        soundCombo.currentText = dialog.alarmItem.sound || "";
+    }
+
+    onAccepted: {
+        var weekdays = [];
+        if (dialog.repeatValues[repeatCombo.currentIndex] === "custom") {
+            for (var i = 0; i < dialog.weekdayBoxes.length; ++i) {
+                if (dialog.weekdayBoxes[i].checked) {
+                    weekdays.push(i);
+                }
+            }
+        }
+        var dateText = dateField.text.trim();
+        dialog.saveRequested({
+            "name": nameField.text.trim(),
+            "time": timeField.text.trim(),
+            "date": dateText.length > 0 ? dateText : null,
+            "repeat": dialog.repeatValues[repeatCombo.currentIndex],
+            "weekdays": weekdays,
+            "sound": soundCombo.currentText.trim(),
+            "enabled": enabledBox.checked
+        });
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: Kirigami.Units.smallSpacing
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Name (optional)")
+            }
+
+            QQC2.TextField {
+                id: nameField
+                Layout.fillWidth: true
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Time (HH:MM):")
+            }
+
+            QQC2.TextField {
+                id: timeField
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 5
+                placeholderText: "07:30"
+                inputMethodHints: Qt.ImhDigitsOnly
+            }
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Date (YYYY-MM-DD, optional)")
+            }
+
+            QQC2.TextField {
+                id: dateField
+                Layout.fillWidth: true
+                placeholderText: "2026-12-25"
+                inputMethodHints: Qt.ImhDigitsOnly
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Repeat:")
+            }
+
+            QQC2.ComboBox {
+                id: repeatCombo
+                Layout.fillWidth: true
+                model: [
+                    Timers.tr(dialog.language, "Once"),
+                    Timers.tr(dialog.language, "Daily"),
+                    Timers.tr(dialog.language, "Weekdays"),
+                    Timers.tr(dialog.language, "Weekends"),
+                    Timers.tr(dialog.language, "Custom")
+                ]
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+            visible: dialog.repeatValues[repeatCombo.currentIndex] === "custom"
+
+            QQC2.CheckBox { id: monBox; text: Timers.tr(dialog.language, "Mon") }
+            QQC2.CheckBox { id: tueBox; text: Timers.tr(dialog.language, "Tue") }
+            QQC2.CheckBox { id: wedBox; text: Timers.tr(dialog.language, "Wed") }
+            QQC2.CheckBox { id: thuBox; text: Timers.tr(dialog.language, "Thu") }
+            QQC2.CheckBox { id: friBox; text: Timers.tr(dialog.language, "Fri") }
+            QQC2.CheckBox { id: satBox; text: Timers.tr(dialog.language, "Sat") }
+            QQC2.CheckBox { id: sunBox; text: Timers.tr(dialog.language, "Sun") }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.CheckBox {
+                id: enabledBox
+                text: Timers.tr(dialog.language, "Enabled")
+            }
+
+            Item { Layout.fillWidth: true }
+
+            QQC2.Label {
+                text: Timers.tr(dialog.language, "Sound:")
+            }
+
+            QQC2.ComboBox {
+                id: soundCombo
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 8
+                editable: true
+                model: dialog.soundNames
+            }
+
+            QQC2.Button {
+                text: Timers.tr(dialog.language, "Test")
+                icon.name: "media-playback-start"
+                onClicked: dialog.soundTestRequested(soundCombo.currentText.trim())
+            }
+        }
+    }
+}

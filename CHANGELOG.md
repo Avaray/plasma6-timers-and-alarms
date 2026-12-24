@@ -27,3 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Widget settings page: language (EN/PL), backend address, refresh interval.
 - `GET /state` enriches alarms with backend-computed `next_at`.
 - Headless widget JS tests (`scripts/dev.sh widget-test`, 13 tests).
+- Edit dialogs for timers and alarms (name, duration/time, repeat rule with
+  custom weekdays, sound picker with Test button), duplicate actions and
+  add-time/snooze menus (+1/+5/+10 min) on list rows.
+- `GET /sounds` lists the built-in sounds available to pick from.
