@@ -181,3 +181,25 @@ def test_sounds_listing(server, tmp_path, monkeypatch):
     status, payload = call(base, "GET", "/sounds")
     assert status == 200
     assert payload["sounds"] == ["beep", "bell"]
+
+
+def test_export_import_file_roundtrip(server, tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    base, _app = server
+    call(base, "POST", "/timers", {"name": "FileTimer", "duration_seconds": 60})
+    target = tmp_path / "out" / "export.json"
+    status, payload = call(base, "POST", "/export-file", {"path": str(target)})
+    assert status == 200 and payload["path"] == str(target) and target.exists()
+
+    call(base, "POST", "/timers", {"name": "Temp", "duration_seconds": 5})
+    status, _ = call(base, "POST", "/import-file", {"path": str(target), "mode": "replace"})
+    assert status == 200
+    _, state = call(base, "GET", "/state")
+    assert [t["name"] for t in state["state"]["timers"]] == ["FileTimer"]
+    call(base, "POST", "/import-file", {"path": str(tmp_path / "missing.json")}, expect_error=404)
+
+
+def test_export_file_outside_home_rejected(server, tmp_path):
+    base, _app = server
+    call(base, "POST", "/export-file", {"path": "/etc/timers-export.json"}, expect_error=400)
+    call(base, "POST", "/import-file", {"path": "/etc/passwd"}, expect_error=400)

@@ -14,6 +14,7 @@ import logging
 import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import urlparse
 
 from . import notify as notify_module
@@ -524,6 +525,33 @@ class App:
                 self.save_settings()
             return self.export_document()
 
+    @staticmethod
+    def _home_path(raw: object) -> Path:
+        if not isinstance(raw, str) or not raw.strip():
+            raise ApiError(400, "path is required")
+        path = Path(raw).expanduser().resolve()
+        home = Path.home().resolve()
+        if path != home and home not in path.parents:
+            raise ApiError(400, "path must be inside your home directory")
+        return path
+
+    def export_to_file(self, payload: dict) -> dict:
+        path = self._home_path(payload.get("path"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        text = json.dumps(self.export_document(), indent=2, ensure_ascii=False) + "\n"
+        path.write_text(text, encoding="utf-8")
+        return {"path": str(path)}
+
+    def import_from_file(self, payload: dict) -> dict:
+        path = self._home_path(payload.get("path"))
+        if not path.is_file():
+            raise ApiError(404, f"file not found: {path}")
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ApiError(400, f"cannot read import file: {exc}") from exc
+        return self.import_document(document, str(payload.get("mode", "replace")))
+
     # -- summary / sound ---------------------------------------------------------
 
     def public_state(self) -> dict:
@@ -722,6 +750,10 @@ def make_handler(app: App):
                 return 200, app.export_document()
             if method == "POST" and parts == ["import"]:
                 return 200, app.import_document(payload.get("document"), str(payload.get("mode", "replace")))
+            if method == "POST" and parts == ["export-file"]:
+                return 200, app.export_to_file(payload)
+            if method == "POST" and parts == ["import-file"]:
+                return 200, app.import_from_file(payload)
             if method == "POST" and parts == ["stop-sound"]:
                 app.stop_sound()
                 return 200, {"ok": True}
