@@ -31,3 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   custom weekdays, sound picker with Test button), duplicate actions and
   add-time/snooze menus (+1/+5/+10 min) on list rows.
 - `GET /sounds` lists the built-in sounds available to pick from.
+- Settings sections: sound defaults with volume/repeats/fade-in and
+  missed-event policy (saved to the backend), a quick-timer preset
+  manager (add/edit/reorder/enable/delete), and export/import to files
+  under the home directory.
