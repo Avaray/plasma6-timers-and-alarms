@@ -38,6 +38,14 @@ asleep. Full design: [docs/PROJECT.md](docs/PROJECT.md).
 Requirements: KDE Plasma 6, Python ≥ 3.11, `git`, `systemd` (user services).
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/Avaray/plasma6-timers-and-alarms/main/scripts/bootstrap.sh | bash
+```
+
+This clones the repo to `~/PROJECTS/plasma6-timers-and-alarms` (an existing
+clone is updated with `git pull --ff-only`), then runs `./install.sh` from
+that tree. Prefer doing it manually?
+
+```bash
 git clone https://github.com/Avaray/plasma6-timers-and-alarms.git
 cd plasma6-timers-and-alarms
 ./install.sh
