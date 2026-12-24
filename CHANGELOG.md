@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Fixed countdown freezing while the popup is open: the 1-second
+  state refresh referenced `fullRep`, which is undefined for tray
+  applets, so it threw every second and only the 5-second summary
+  poll moved the clock. It now goes through
+  `PlasmoidItem.fullRepresentation`.
+
 - New play-list-remove button next to "Refresh data" deletes every item
   on the current tab (all timers or all alarms), after a confirmation
   dialog.

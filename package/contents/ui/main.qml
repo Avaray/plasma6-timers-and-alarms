@@ -244,7 +244,15 @@ PlasmoidItem {
         interval: 1000
         running: root.expanded
         repeat: true
-        onTriggered: if (!fullRep.interactionActive) root.refreshState()
+        // fullRep is undefined in tray mode (the representation object is
+        // owned by the tray host), which made this throw every second and
+        // froze the countdown; go through the PlasmoidItem property.
+        onTriggered: {
+            var rep = root.fullRepresentation;
+            if (!rep || !rep.interactionActive) {
+                root.refreshState();
+            }
+        }
     }
 
     onExpandedChanged: {
