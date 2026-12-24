@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Notifications now use our own stopwatch glyph installed into the icon
+  theme as a symbolic icon (`io.github.avaray.timersandalarms-symbolic`),
+  so KDE tints it to the theme like the popup/tray icon. The client wait
+  is capped slightly past the ring duration: KDE sometimes closes a
+  notification without unblocking `notify-send --wait` (orphaned clients
+  left timers ringing forever), so a timed-out wait now counts as
+  acknowledgement. Ringing alarm rows also gain an Acknowledge button.
+- Details section in the timer/alarm dialogs (status, remaining time,
+  end/next firing, duration, timezone, favorite) next to the editable
+  fields.
+- Optional UI sounds on add/delete of timers and alarms via the
+  `ui_add_sound`/`ui_delete_sound` settings (empty = silent; sound files
+  to be supplied by the user).
+
 - Popup layout fixes: the Timers/Alarms/Refresh row and the empty-state
   placeholders no longer stretch vertically over the surplus popup
   height when a list is empty.

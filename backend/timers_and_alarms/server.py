@@ -133,6 +133,23 @@ class App:
 
     # -- timers ---------------------------------------------------------------
 
+    def _play_ui_sound(self, kind: str) -> None:
+        """Short add/delete feedback sound, if configured (ui_add_sound /
+        ui_delete_sound settings; empty = silent). Never interrupts a
+        ringing item's sound."""
+        name = str(self.settings.get(f"ui_{kind}_sound", "") or "")
+        if not name:
+            return
+        if any(t.status == "ringing" for t in self.state.timers) or any(a.ringing for a in self.state.alarms):
+            return
+        self.player.play_async(
+            name,
+            volume_percent=int(self.settings["volume_percent"]),
+            repeats=1,
+            max_seconds=5.0,
+            fade_in=False,
+        )
+
     def create_timer(self, payload: dict) -> Timer:
         duration = _duration(payload)
         enabled = payload.get("enabled", True)
@@ -150,6 +167,7 @@ class App:
         with self.lock:
             self.state.timers.append(timer)
             self.save_state()
+            self._play_ui_sound("add")
         return timer
 
     def get_timer(self, item_id: str) -> Timer:
@@ -206,6 +224,7 @@ class App:
             timer = self.get_timer(item_id)
             self.state.timers.remove(timer)
             self.save_state()
+            self._play_ui_sound("delete")
 
     def timer_action(self, item_id: str, action: str, payload: dict) -> Timer:
         with self.lock:
@@ -294,6 +313,7 @@ class App:
             )
             self.state.timers.append(copy)
             self.save_state()
+            self._play_ui_sound("add")
             return copy
 
     # -- alarms ---------------------------------------------------------------
@@ -327,6 +347,7 @@ class App:
         with self.lock:
             self.state.alarms.append(alarm)
             self.save_state()
+            self._play_ui_sound("add")
         return alarm
 
     @staticmethod
@@ -403,6 +424,7 @@ class App:
             alarm = self.get_alarm(item_id)
             self.state.alarms.remove(alarm)
             self.save_state()
+            self._play_ui_sound("delete")
 
     def alarm_action(self, item_id: str, action: str, payload: dict) -> Alarm:
         with self.lock:
@@ -410,6 +432,8 @@ class App:
             now = self.now_fn()
             if action == "toggle":
                 self._set_alarm_enabled(alarm, not alarm.enabled)
+            elif action == "acknowledge":
+                self.player.stop()
             elif action in ("extend", "snooze"):
                 seconds = _extend_seconds(payload)
                 alarm.snooze_until = now + seconds
@@ -432,6 +456,7 @@ class App:
             copy.created_at = self.now_fn()
             self.state.alarms.append(copy)
             self.save_state()
+            self._play_ui_sound("add")
             return copy
 
     # -- presets --------------------------------------------------------------
@@ -684,8 +709,12 @@ class App:
         # as a button by KDE/GNOME servers).
         actions = [("default", summary), ("stop", _stop_label(self.settings.get("language", "en")))]
         actions += [(f"ext{i}", format_extension(s)) for i, s in enumerate(suggestions)]
+        # Wait only a little past the ring duration: a notification the
+        # user closed must never leave this thread (and the firing)
+        # blocked forever.
+        wait_cap = float(self.settings.get("max_ring_seconds", 60)) + 15
         try:
-            chosen = notify_module.send(summary, body, actions)
+            chosen = notify_module.send(summary, body, actions, timeout_seconds=wait_cap)
         except notify_module.NotifyError as exc:
             log.warning("notification failed: %s", exc)
             return

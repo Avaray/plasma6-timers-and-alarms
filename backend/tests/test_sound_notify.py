@@ -1,6 +1,7 @@
 """Sound chain + fade-in rendering and notify-send wrapper tests."""
 
 import array
+import subprocess
 import wave
 
 import pytest
@@ -84,4 +85,12 @@ def test_notify_returns_chosen_action(monkeypatch):
     assert "--action=ext1=+1 min" in captured["command"]
     assert "--wait" in captured["command"]
     assert "--app-name=Timers and Alarms" in captured["command"]
-    assert "--icon=chronometer-symbolic" in captured["command"]
+    assert "--icon=io.github.avaray.timersandalarms-symbolic" in captured["command"]
+
+
+def test_notify_wait_timeout_returns_none(monkeypatch):
+    def timing_out_run(*_args, **_kwargs):
+        raise subprocess.TimeoutExpired("notify-send", 5)
+
+    monkeypatch.setattr(notify_module.subprocess, "run", timing_out_run)
+    assert notify_module.send("Tea", "Timer finished", [("stop", "Stop")], timeout_seconds=5) is None

@@ -180,6 +180,10 @@ def _validate_setting(key: str, value: object):
         if not isinstance(value, str) or not value:
             raise ValueError(f"{key} must be a non-empty string")
         return value
+    if key in ("ui_add_sound", "ui_delete_sound"):
+        if not isinstance(value, str):
+            raise ValueError(f"{key} must be a string")
+        return value
     if key == "volume_percent":
         return _int_in_range(key, value, 0, 100)
     if key == "ring_repeats":

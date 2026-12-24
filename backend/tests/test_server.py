@@ -300,3 +300,56 @@ def test_notification_default_action_acknowledges_alarm(server, clock):
     # Body click on the notification arrives as the "default" action.
     app.handle_action(events[0], "default", [])
     assert app.state.alarms[0].ringing is False
+
+
+def test_alarm_acknowledge_action_clears_ringing(server, clock):
+    base, app = server
+    _, alarm = call(base, "POST", "/alarms", {"name": "Wake", "time": "07:30", "repeat": "daily", "timezone": "Europe/Warsaw"})
+    call(base, "POST", f"/alarms/{alarm['id']}/extend", {"duration_seconds": -60})
+    app.tick_once()
+    assert app.state.alarms[0].ringing is True
+    _, alarm = call(base, "POST", f"/alarms/{alarm['id']}/acknowledge", {})
+    assert alarm["ringing"] is False
+
+
+def test_ui_sounds_on_add_and_delete(server):
+    base, app = server
+    played = []
+
+    class Recorder:
+        def play_async(self, sound, **kwargs):
+            played.append((sound, kwargs.get("repeats")))
+
+        def stop(self):
+            pass
+
+    app.player = Recorder()
+    app.settings["ui_add_sound"] = "ding.wav"
+    app.settings["ui_delete_sound"] = "pop.wav"
+    _, timer = call(base, "POST", "/timers", {"name": "Tea", "duration_seconds": 180})
+    assert played == [("ding.wav", 1)]
+    call(base, "DELETE", f"/timers/{timer['id']}")
+    assert played == [("ding.wav", 1), ("pop.wav", 1)]
+    _, alarm = call(base, "POST", "/alarms", {"name": "Wake", "time": "07:30", "repeat": "daily"})
+    assert played[-1] == ("ding.wav", 1)
+    call(base, "DELETE", f"/alarms/{alarm['id']}")
+    assert played[-1] == ("pop.wav", 1)
+
+
+def test_ui_sounds_silent_by_default(server):
+    base, app = server
+    played = []
+
+    class Recorder:
+        def play_async(self, sound, **kwargs):
+            played.append(sound)
+
+        def stop(self):
+            pass
+
+    app.player = Recorder()
+    app.settings["ui_add_sound"] = ""
+    app.settings["ui_delete_sound"] = ""
+    _, timer = call(base, "POST", "/timers", {"name": "Tea", "duration_seconds": 180})
+    call(base, "DELETE", f"/timers/{timer['id']}")
+    assert played == []
