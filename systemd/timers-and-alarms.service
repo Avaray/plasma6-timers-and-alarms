@@ -1,0 +1,12 @@
+[Unit]
+Description=Timers and Alarms backend (timers, alarms, sounds, notifications)
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/timers-and-alarms serve
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

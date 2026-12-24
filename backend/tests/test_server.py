@@ -1,0 +1,150 @@
+"""HTTP API integration tests against a real loopback server."""
+
+import json
+import threading
+import urllib.error
+import urllib.request
+
+import pytest
+from timers_and_alarms.server import make_server
+
+
+@pytest.fixture()
+def server(app):
+    httpd = make_server("127.0.0.1", 0, app)
+    port = httpd.server_address[1]
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{port}", app
+    httpd.shutdown()
+
+
+def call(base, method, path, payload=None, expect_error=None):
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    request = urllib.request.Request(base + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return response.status, json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        body = json.loads(exc.read().decode("utf-8"))
+        if expect_error is None:
+            raise AssertionError(f"{method} {path} -> {exc.code}: {body}") from exc
+        assert exc.code == expect_error
+        return exc.code, body
+
+
+def test_create_and_pause_timer(server, clock):
+    base, app = server
+    status, timer = call(base, "POST", "/timers", {"name": "Pasta", "duration": "10m"})
+    assert status == 201 and timer["status"] == "running" and timer["duration_seconds"] == 600
+    clock.advance(120)
+    status, timer = call(base, "POST", f"/timers/{timer['id']}/pause", {})
+    assert status == 200 and timer["status"] == "paused" and timer["remaining_seconds"] == 480
+    status, timer = call(base, "POST", f"/timers/{timer['id']}/resume", {})
+    assert timer["status"] == "running"
+    status, _ = call(base, "POST", f"/timers/{timer['id']}/pause", {})
+    assert status == 200
+
+
+def test_invalid_timer_payloads(server):
+    base, _app = server
+    call(base, "POST", "/timers", {"duration": "10x"}, expect_error=400)
+    call(base, "POST", "/timers", {}, expect_error=400)
+    call(base, "POST", "/timers/nope/pause", {}, expect_error=404)
+    call(base, "GET", "/nope", expect_error=404)
+
+
+def test_timer_fires_through_tick_once(server, clock):
+    base, app = server
+    _, timer = call(base, "POST", "/timers", {"name": "Tea", "duration_seconds": 30})
+    clock.advance(29)
+    assert app.tick_once() == []
+    clock.advance(1)
+    events = app.tick_once()
+    assert len(events) == 1 and events[0].item_id == timer["id"]
+    assert [e.item_id for e in app.events] == [timer["id"]]
+    assert app.state.timers[0].status == "ringing"
+
+
+def test_alarm_create_toggle_patch(server, clock):
+    base, _app = server
+    status, alarm = call(
+        base,
+        "POST",
+        "/alarms",
+        {"name": "Wake", "time": "07:30", "repeat": "weekdays"},
+    )
+    assert status == 201 and alarm["enabled"] is True
+    status, alarm = call(base, "POST", f"/alarms/{alarm['id']}/toggle", {})
+    assert alarm["enabled"] is False
+    status, alarm = call(base, "PATCH", f"/alarms/{alarm['id']}", {"name": "Wake up", "enabled": True})
+    assert alarm["enabled"] is True and alarm["name"] == "Wake up"
+    call(base, "POST", "/alarms", {"time": "25:00"}, expect_error=400)
+    call(base, "POST", "/alarms", {"time": "07:30", "repeat": "sometimes"}, expect_error=400)
+
+
+def test_settings_validation(server):
+    base, _app = server
+    status, settings = call(base, "POST", "/settings", {"volume_percent": 55})
+    assert status == 200 and settings["volume_percent"] == 55
+    call(base, "POST", "/settings", {"volume_percent": 500}, expect_error=400)
+    call(base, "POST", "/settings", {"unknown_key": 1}, expect_error=400)
+
+
+def test_summary(server, clock):
+    base, _app = server
+    call(base, "POST", "/timers", {"name": "A", "duration_seconds": 300})
+    call(base, "POST", "/timers", {"name": "B", "duration_seconds": 60})
+    call(base, "POST", "/alarms", {"time": "07:30", "repeat": "daily", "timezone": "Europe/Warsaw"})
+    status, summary = call(base, "GET", "/summary")
+    assert status == 200
+    assert summary["next_timer"]["name"] == "B"
+    assert summary["active_timers"] == 2 and summary["active_alarms"] == 1
+    assert summary["next_alarm"] is not None
+
+
+def test_preset_start_and_reorder(server):
+    base, _app = server
+    _, p1 = call(base, "POST", "/presets", {"name": "Tea", "duration_seconds": 180})
+    _, p2 = call(base, "POST", "/presets", {"name": "Pasta", "duration_seconds": 600})
+    status, timer = call(base, "POST", f"/presets/{p1['id']}/start", {})
+    assert status == 201 and timer["duration_seconds"] == 180 and timer["name"] == "Tea"
+    status, state = call(base, "GET", "/state")
+    assert status == 200
+    call(base, "POST", "/presets/reorder", {"ids": [p2["id"], p1["id"]]})
+    _, state = call(base, "GET", "/state")
+    assert [p["id"] for p in state["state"]["presets"]] == [p2["id"], p1["id"]]
+
+
+def test_export_import_replace_merge_and_invalid(server, store):
+    base, app = server
+    call(base, "POST", "/timers", {"name": "Keep", "duration_seconds": 60})
+    _, document = call(base, "GET", "/export")
+    assert document["format"] == "timers-and-alarms" and document["version"] == 1
+
+    # Malformed import must not change anything.
+    call(base, "POST", "/import", {"document": {"format": "nope"}, "mode": "replace"}, expect_error=400)
+    _, state = call(base, "GET", "/state")
+    assert len(state["state"]["timers"]) == 1
+
+    # Merge appends with fresh ids.
+    status, _ = call(base, "POST", "/import", {"document": document, "mode": "merge"})
+    assert status == 200
+    _, state = call(base, "GET", "/state")
+    names = sorted(t["name"] for t in state["state"]["timers"])
+    assert names == ["Keep", "Keep"]
+    ids = {t["id"] for t in state["state"]["timers"]}
+    assert len(ids) == 2
+
+    # Replace backs up first, then swaps state.
+    call(base, "POST", "/timers", {"name": "Extra", "duration_seconds": 5})
+    status, _ = call(base, "POST", "/import", {"document": document, "mode": "replace"})
+    assert status == 200
+    _, state = call(base, "GET", "/state")
+    assert [t["name"] for t in state["state"]["timers"]] == ["Keep"]
+    assert list(store.backups_dir.glob("state-*.json"))
+
+
+def test_sound_test_missing_sound_rejected(server):
+    base, _app = server
+    call(base, "POST", "/sound/test", {"sound": "definitely-not-a-real-sound"}, expect_error=400)

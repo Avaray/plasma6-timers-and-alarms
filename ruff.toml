@@ -1,0 +1,9 @@
+# Ruff configuration (scripts/dev.sh lint/fmt).
+# Line length is effectively unlimited on purpose: long lines are friendlier
+# for AI coding agents (no wrap churn in diffs, whole statements visible at
+# once). Ruff caps the value at 65535, which is as unlimited as it gets.
+line-length = 65535
+target-version = "py311"
+
+[lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "SIM", "RUF100"]
