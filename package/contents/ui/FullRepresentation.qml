@@ -278,7 +278,7 @@ ColumnLayout {
                 implicitHeight: Kirigami.Units.iconSizes.smallMedium
                 source: Qt.resolvedUrl("../icons/actions/timers-playlist-remove-symbolic.svg")
                 isMask: true
-                color: Kirigami.Theme.textColor
+                color: parent.hovered ? Timers.COLOR_ERROR : Kirigami.Theme.textColor
             }
             enabled: full.currentTab === "timers" ? full.timerRows.length > 0 : full.alarmRows.length > 0
             onClicked: full.openClearDialog()
@@ -702,7 +702,7 @@ ColumnLayout {
                             implicitHeight: Kirigami.Units.iconSizes.smallMedium
                             source: Qt.resolvedUrl("../icons/actions/timers-delete-symbolic.svg")
                             isMask: true
-                            color: Kirigami.Theme.textColor
+                            color: parent.hovered ? Timers.COLOR_ERROR : Kirigami.Theme.textColor
                         }
                         Accessible.name: Timers.tr(full.language, "Delete")
                         onClicked: full.deleteTimerRequested(modelData.id)
@@ -955,7 +955,7 @@ ColumnLayout {
                             implicitHeight: Kirigami.Units.iconSizes.smallMedium
                             source: Qt.resolvedUrl("../icons/actions/timers-delete-symbolic.svg")
                             isMask: true
-                            color: Kirigami.Theme.textColor
+                            color: parent.hovered ? Timers.COLOR_ERROR : Kirigami.Theme.textColor
                         }
                         Accessible.name: Timers.tr(full.language, "Delete")
                         onClicked: full.deleteAlarmRequested(modelData.id)

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Row delete icons and the clear-all icon turn error-colored on hover.
+
 - Applet metadata icon now points at the symbolic variant, so the
   About page (and launcher/picker) icon is tinted with the theme text
   color instead of the fixed slate fill.
