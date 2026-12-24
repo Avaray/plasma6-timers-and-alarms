@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Alarm enable/disable uses the Ionicons toggle glyph: success green
+  when enabled, dimmed theme gray when disabled.
+- Ship the test UI sound `chrono-fretless-t2.wav` (user-provided) as
+  the default `ui_add_sound`/`ui_delete_sound`, so adding/removing
+  timers and alarms plays it until replaced in settings.
+
 - Documented KDE SVG icon colorization (`current-color-scheme`
   stylesheet requirement) in `docs/PROJECT.md` after repeated
   notification-icon regressions; refreshed the Notifications section

@@ -691,9 +691,13 @@ ColumnLayout {
                     }
 
                     QQC2.ToolButton {
-                        icon.name: "power-off"
-                        checked: modelData.enabled
-                        checkable: true
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: Qt.resolvedUrl("../icons/actions/timers-toggle-symbolic.svg")
+                            isMask: true
+                            color: modelData.enabled ? "#6EE06E" : Kirigami.Theme.disabledTextColor
+                        }
                         onClicked: full.alarmActionRequested(modelData.id, "toggle", {})
                         Accessible.name: modelData.enabled
                             ? Timers.tr(full.language, "Disable")
