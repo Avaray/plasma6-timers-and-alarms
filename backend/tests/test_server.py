@@ -148,3 +148,20 @@ def test_export_import_replace_merge_and_invalid(server, store):
 def test_sound_test_missing_sound_rejected(server):
     base, _app = server
     call(base, "POST", "/sound/test", {"sound": "definitely-not-a-real-sound"}, expect_error=400)
+
+
+def test_state_enriches_alarm_next_at(server, clock):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    base, _app = server
+    warsaw = ZoneInfo("Europe/Warsaw")
+    clock.now = datetime(2026, 12, 24, 10, 0, tzinfo=warsaw).timestamp()
+    call(base, "POST", "/alarms", {"time": "07:30", "repeat": "daily", "timezone": "Europe/Warsaw"})
+    _, payload = call(base, "GET", "/state")
+    alarm = payload["state"]["alarms"][0]
+    expected = datetime(2026, 12, 25, 7, 30, tzinfo=warsaw).timestamp()
+    assert alarm["next_at"] == expected
+    call(base, "POST", f"/alarms/{alarm['id']}/toggle", {})
+    _, payload = call(base, "GET", "/state")
+    assert payload["state"]["alarms"][0]["next_at"] is None

@@ -526,6 +526,17 @@ class App:
 
     # -- summary / sound ---------------------------------------------------------
 
+    def public_state(self) -> dict:
+        """State document enriched for display: each alarm gains ``next_at``
+        (epoch of the next occurrence, or null) computed by the backend —
+        the single place occurrence math lives."""
+        data = self.state.to_dict()
+        now = self.now_fn()
+        alarms_by_id = {a["id"]: a for a in data["alarms"]}
+        for alarm in self.state.alarms:
+            alarms_by_id[alarm.id]["next_at"] = next_occurrence(alarm, now) if alarm.enabled else None
+        return data
+
     def summary(self) -> dict:
         with self.lock:
             now = self.now_fn()
@@ -698,7 +709,7 @@ def make_handler(app: App):
 
             if method == "GET" and parts == ["state"]:
                 with app.lock:
-                    return 200, {"state": app.state.to_dict(), "settings": dict(app.settings)}
+                    return 200, {"state": app.public_state(), "settings": dict(app.settings)}
             if method == "GET" and parts == ["summary"]:
                 return 200, app.summary()
             if method == "GET" and parts == ["settings"]:
