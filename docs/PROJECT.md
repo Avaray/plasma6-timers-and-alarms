@@ -243,6 +243,14 @@ settings (sound defaults, volume, missed policy, port, language) in
 stores appearance only (e.g. list sort order); timers, alarms and presets
 belong to the backend.
 
+Every timer and alarm always has a non-empty `name`: when created
+without one (or edited/imported with an empty one), the backend
+generates a two-word name — a capitalized modifier word (colors,
+traits, moods) and a capitalized noun word (food, objects, animals,
+mythology), e.g. `Amber Fox` — from `backend/timers_and_alarms/words/`
+(copied from syncore's `assets/words/`; `names.py` mirrors syncore's
+grouping and retry/duplicate-avoidance).
+
 Timer: `id`, `name`, `duration_seconds`, `status`, `ends_at`
 (running/ringing), `remaining_seconds` (paused), `sound`, `icon`,
 `created_at`, `last_fired_key`.
@@ -302,7 +310,9 @@ timers-and-alarms import settings.json
 
 Duration grammar: `<number><unit>` with unit `s`, `m`, `h` (also combined
 like `1h30m`), or a bare number meaning seconds in `timer add`; alarm
-values are `HH:MM` or `YYYY-MM-DD HH:MM`. IDs may be given as an
+values are `HH:MM`, a bare hour `HH` (`12` = `12:00`, `24` = `00:00`), or
+`YYYY-MM-DD HH:MM`. Timer/alarm `--name` is optional: an empty name is
+replaced with a generated two-word name (see Data model). IDs may be given as an
 unambiguous prefix. The CLI talks to the same HTTP API as the widget; if
 the backend is down it says so and exits non-zero — there is no second,
 file-only mode that could diverge.
@@ -335,7 +345,8 @@ plasma6-timers-and-alarms/
 │       ├── __main__.py   # CLI + serve entry point
 │       ├── server.py     # HTTP JSON API
 │       ├── scheduler.py  # tick loop, firing, missed events
-│       ├── model.py      # timers/alarms/presets, extend suggestions
+│       ├── model.py      # timers/alarms/presets, extend suggestions, time normalization
+│       ├── names.py      # generated two-word names (words/ lists)
 │       ├── store.py      # atomic JSON state, backups, schema
 │       ├── sound.py      # playback chain, volume, fade-in ramp
 │       └── notify.py     # notify-send wrapper

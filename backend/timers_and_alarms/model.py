@@ -337,14 +337,31 @@ def local_zone(name: str = "local"):
     return ZoneInfo(name)
 
 
-def _parse_hhmm(value: str) -> tuple[int, int]:
-    parts = value.split(":")
-    if len(parts) != 2:
-        raise ValueError(f"invalid time: {value!r}")
-    hour, minute = int(parts[0]), int(parts[1])
+_TIME_OF_DAY = re.compile(r"^(\d{1,2})(?::(\d{1,2}))?$")
+
+
+def normalize_time(value: object) -> str:
+    """Normalize an alarm time of day to ``HH:MM``.
+
+    Accepts ``HH:MM`` and a bare hour ``HH`` (``12`` means ``12:00``).
+    ``24`` / ``24:00`` is midnight at the end of the day, normalized to
+    ``00:00``; any other minute with hour 24 is invalid.
+    """
+    match = _TIME_OF_DAY.match(value.strip()) if isinstance(value, str) else None
+    if match is None:
+        raise ValueError(f"invalid time: {value!r} (expected HH:MM or HH)")
+    hour = int(match.group(1))
+    minute = int(match.group(2) or 0)
+    if hour == 24 and minute == 0:
+        hour = 0
     if not (0 <= hour <= 23 and 0 <= minute <= 59):
-        raise ValueError(f"invalid time: {value!r}")
-    return hour, minute
+        raise ValueError(f"invalid time: {value!r} (expected HH:MM or HH)")
+    return f"{hour:02d}:{minute:02d}"
+
+
+def _parse_hhmm(value: str) -> tuple[int, int]:
+    hour, minute = normalize_time(value).split(":")
+    return int(hour), int(minute)
 
 
 def _matches(alarm: Alarm, day) -> bool:
@@ -435,6 +452,7 @@ __all__ = [
     "suggest_extensions",
     "format_extension",
     "resolve_id",
+    "normalize_time",
     "local_zone",
     "next_occurrence",
     "latest_occurrence",

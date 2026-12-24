@@ -192,6 +192,8 @@ def serve() -> int:
         logging.error("%s", exc)
         return 1
     app = App(store, state, settings, now_epoch)
+    if app.fill_missing_names():  # legacy items stored before names were required
+        app.save_state()
     port = int(settings.get("port", DEFAULT_SETTINGS["port"]))
     try:
         server = make_server("127.0.0.1", port, app)
@@ -245,14 +247,14 @@ def build_parser() -> argparse.ArgumentParser:
     timer_sub = timer.add_subparsers(dest="timer_command", required=True)
     add = timer_sub.add_parser("add", help="start a timer, e.g. `timer add 10m --name Pasta`")
     add.add_argument("duration", help="duration: 90s, 10m, 2h, 1h30m")
-    add.add_argument("--name", default="")
+    add.add_argument("--name", default="", help="timer name; empty generates a random two-word name")
     add.add_argument("--sound", default="")
 
     alarm = sub.add_parser("alarm", help="manage alarms")
     alarm_sub = alarm.add_subparsers(dest="alarm_command", required=True)
     aadd = alarm_sub.add_parser("add", help='add an alarm, e.g. `alarm add "2026-12-25 07:30"`')
-    aadd.add_argument("when", help='"YYYY-MM-DD HH:MM" or "HH:MM"')
-    aadd.add_argument("--name", default="")
+    aadd.add_argument("when", help='"YYYY-MM-DD HH:MM", "HH:MM" or bare hour "HH" (e.g. 12)')
+    aadd.add_argument("--name", default="", help="alarm name; empty generates a random two-word name")
     aadd.add_argument("--sound", default="")
     aadd.add_argument("--repeat", default="once", choices=["once", "daily", "weekdays", "weekends"])
     aadd.add_argument("--weekdays", default="", help="comma list: mon,tue,wed,thu,fri,sat,sun")

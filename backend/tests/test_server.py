@@ -83,6 +83,36 @@ def test_alarm_create_toggle_patch(server, clock):
     call(base, "POST", "/alarms", {"time": "07:30", "repeat": "sometimes"}, expect_error=400)
 
 
+def test_missing_or_blank_name_is_generated(server):
+    base, _app = server
+    _, timer = call(base, "POST", "/timers", {"duration": "10m"})
+    _, timer2 = call(base, "POST", "/timers", {"name": "   ", "duration": "10m"})
+    _, alarm = call(base, "POST", "/alarms", {"time": "07:30"})
+    for item in (timer, timer2, alarm):
+        words = item["name"].split(" ")
+        assert len(words) == 2 and all(w[:1].isupper() and w[1:].islower() for w in words), item["name"]
+    # Clearing the name in an edit generates a new one instead of "".
+    _, patched = call(base, "PATCH", f"/timers/{timer['id']}", {"name": " "})
+    assert patched["name"] and patched["name"] != " "
+    _, patched_alarm = call(base, "PATCH", f"/alarms/{alarm['id']}", {"name": ""})
+    assert patched_alarm["name"]
+
+
+def test_alarm_bare_hour_time(server):
+    base, _app = server
+    _, alarm = call(base, "POST", "/alarms", {"name": "Noon", "time": "12"})
+    assert alarm["time"] == "12:00"
+    _, alarm = call(base, "POST", "/alarms", {"name": "Midnight", "time": "24"})
+    assert alarm["time"] == "00:00"
+    _, alarm = call(base, "POST", "/alarms", {"name": "Seven", "time": "7"})
+    assert alarm["time"] == "07:00"
+    call(base, "POST", "/alarms", {"time": "25"}, expect_error=400)
+    call(base, "POST", "/alarms", {"time": "24:30"}, expect_error=400)
+    # Patching with a bare hour normalizes too.
+    _, alarm = call(base, "PATCH", f"/alarms/{alarm['id']}", {"time": "9"})
+    assert alarm["time"] == "09:00"
+
+
 def test_settings_validation(server):
     base, _app = server
     status, settings = call(base, "POST", "/settings", {"volume_percent": 55})
@@ -143,6 +173,32 @@ def test_export_import_replace_merge_and_invalid(server, store):
     _, state = call(base, "GET", "/state")
     assert [t["name"] for t in state["state"]["timers"]] == ["Keep"]
     assert list(store.backups_dir.glob("state-*.json"))
+
+
+def test_import_fills_missing_names_and_normalizes_times(server):
+    base, _app = server
+    _, document = call(base, "GET", "/export")
+    document["state"]["timers"] = [{"id": "t1", "name": "", "duration_seconds": 60}]
+    document["state"]["alarms"] = [{"id": "a1", "name": "  ", "time": "12"}]
+    status, _ = call(base, "POST", "/import", {"document": document, "mode": "replace"})
+    assert status == 200
+    _, state = call(base, "GET", "/state")
+    timer = state["state"]["timers"][0]
+    alarm = state["state"]["alarms"][0]
+    assert len(timer["name"].split(" ")) == 2
+    assert len(alarm["name"].split(" ")) == 2
+    assert alarm["time"] == "12:00"
+
+
+def test_fill_missing_names_for_legacy_state(app):
+    from timers_and_alarms.model import Alarm, Timer
+
+    app.state.timers.append(Timer(id="t1", name="", duration_seconds=60))
+    app.state.alarms.append(Alarm(id="a1", name="  ", time="15:20"))
+    assert app.fill_missing_names() is True
+    assert len(app.state.timers[0].name.split(" ")) == 2
+    assert len(app.state.alarms[0].name.split(" ")) == 2
+    assert app.fill_missing_names() is False
 
 
 def test_sound_test_missing_sound_rejected(server):
@@ -348,8 +404,7 @@ def test_ui_sounds_silent_by_default(server):
             pass
 
     app.player = Recorder()
-    app.settings["ui_add_sound"] = ""
-    app.settings["ui_delete_sound"] = ""
+    # No explicit settings: the test fixture defaults must stay silent.
     _, timer = call(base, "POST", "/timers", {"name": "Tea", "duration_seconds": 180})
     call(base, "DELETE", f"/timers/{timer['id']}")
     assert played == []

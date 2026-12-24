@@ -11,7 +11,6 @@ from __future__ import annotations
 import contextlib
 import json
 import logging
-import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,16 +29,16 @@ from .model import (
     latest_occurrence,
     new_id,
     next_occurrence,
+    normalize_time,
     parse_duration,
     suggest_extensions,
 )
+from .names import generate_name
 from .scheduler import FiredEvent, Scheduler
 from .sound import SoundPlayer
 from .store import Store, list_sounds, resolve_sound, validate_settings
 
 log = logging.getLogger(__name__)
-
-_TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 class ApiError(Exception):
@@ -87,9 +86,10 @@ def _extend_seconds(payload: dict) -> int:
 
 
 def _validate_time(value: str) -> str:
-    if not _TIME_RE.match(value or ""):
-        raise ApiError(400, f"invalid time: {value!r} (expected HH:MM)")
-    return value
+    try:
+        return normalize_time(value)
+    except ValueError as exc:
+        raise ApiError(400, str(exc)) from exc
 
 
 def _validate_repeat(value: str) -> str:
@@ -131,6 +131,26 @@ class App:
     def save_settings(self) -> None:
         self.store.save_settings(self.settings)
 
+    def _generated_name(self, kind: str, exclude_id: str | None = None) -> str:
+        taken = [t.name for t in self.state.timers if t.id != exclude_id] if kind == "timer" else [a.name for a in self.state.alarms if a.id != exclude_id]
+        return generate_name(taken)
+
+    def fill_missing_names(self) -> bool:
+        """Generate names for legacy items stored without one."""
+        changed = False
+        for items in (self.state.timers, self.state.alarms):
+            taken = [item.name for item in items if item.name.strip()]
+            before = [item.name for item in items]
+            self._fill_missing_names(items, taken)
+            changed = changed or before != [item.name for item in items]
+        return changed
+
+    @staticmethod
+    def _fill_missing_names(items, taken: list) -> None:
+        for item in items:
+            item.name = item.name.strip() or generate_name(taken)
+            taken.append(item.name)
+
     # -- timers ---------------------------------------------------------------
 
     def _play_ui_sound(self, kind: str) -> None:
@@ -155,7 +175,7 @@ class App:
         enabled = payload.get("enabled", True)
         timer = Timer(
             id=new_id(),
-            name=_text(payload, "name"),
+            name=_text(payload, "name").strip(),
             duration_seconds=duration,
             status="running" if enabled else "disabled",
             ends_at=self.now_fn() + duration if enabled else None,
@@ -165,6 +185,8 @@ class App:
             created_at=self.now_fn(),
         )
         with self.lock:
+            if not timer.name:
+                timer.name = self._generated_name("timer")
             self.state.timers.append(timer)
             self.save_state()
             self._play_ui_sound("add")
@@ -197,7 +219,7 @@ class App:
         with self.lock:
             timer = self.get_timer(item_id)
             if "name" in payload:
-                timer.name = _text(payload, "name")
+                timer.name = _text(payload, "name").strip() or self._generated_name("timer", timer.id)
             if "sound" in payload:
                 timer.sound = _text(payload, "sound", timer.sound)
             if "icon" in payload:
@@ -303,7 +325,7 @@ class App:
             source = self.get_timer(item_id)
             copy = Timer(
                 id=new_id(),
-                name=source.name,
+                name=source.name.strip() or self._generated_name("timer"),
                 duration_seconds=source.duration_seconds,
                 status="running",
                 ends_at=self.now_fn() + source.duration_seconds,
@@ -332,7 +354,7 @@ class App:
                 raise ApiError(400, f"invalid date: {date_value!r}") from exc
         alarm = Alarm(
             id=new_id(),
-            name=_text(payload, "name"),
+            name=_text(payload, "name").strip(),
             time=time_value,
             enabled=bool(payload.get("enabled", True)),
             date=date_value,
@@ -345,6 +367,8 @@ class App:
         )
         self._check_timezone(alarm.timezone)
         with self.lock:
+            if not alarm.name:
+                alarm.name = self._generated_name("alarm")
             self.state.alarms.append(alarm)
             self.save_state()
             self._play_ui_sound("add")
@@ -370,7 +394,7 @@ class App:
         with self.lock:
             alarm = self.get_alarm(item_id)
             if "name" in payload:
-                alarm.name = _text(payload, "name")
+                alarm.name = _text(payload, "name").strip() or self._generated_name("alarm", alarm.id)
             schedule_changed = False
             if "time" in payload:
                 alarm.time = _validate_time(_text(payload, "time"))
@@ -450,6 +474,7 @@ class App:
             source = self.get_alarm(item_id)
             copy = Alarm.from_dict(source.to_dict())
             copy.id = new_id()
+            copy.name = copy.name.strip() or self._generated_name("alarm")
             copy.snooze_until = None
             copy.last_fired_key = ""
             copy.ringing = False
@@ -564,14 +589,20 @@ class App:
             raise ApiError(400, f"unsupported export version: {document.get('version')!r}")
         try:
             imported = State.from_dict(document.get("state") or {})
+            for alarm in imported.alarms:
+                alarm.time = normalize_time(alarm.time)
             new_settings = validate_settings(document.get("settings") or {}, dict(DEFAULT_SETTINGS))
         except (ValueError, KeyError, TypeError) as exc:
             raise ApiError(400, f"invalid export file: {exc}") from exc
         with self.lock:
             if mode == "replace":
+                self._fill_missing_names(imported.timers, [])
+                self._fill_missing_names(imported.alarms, [])
                 self.store.backup_state()
                 self.state = imported
             else:
+                self._fill_missing_names(imported.timers, [t.name for t in self.state.timers])
+                self._fill_missing_names(imported.alarms, [a.name for a in self.state.alarms])
                 for timer in imported.timers:
                     timer.id = new_id()
                     timer.last_fired_key = ""

@@ -17,6 +17,9 @@ timers-and-alarms = "timers_and_alarms.__main__:main"
 where = ["."]
 include = ["timers_and_alarms*"]
 
+[tool.setuptools.package-data]
+timers_and_alarms = ["words/*.txt"]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]

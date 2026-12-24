@@ -71,6 +71,24 @@ def test_cli_alarm_add_and_export_import(cli_env, tmp_path):
     assert listed.stdout.count("Wake") == 2
 
 
+def test_cli_alarm_bare_hour_and_generated_name(cli_env):
+    added = run_cli(cli_env, "alarm", "add", "12")
+    assert added.returncode == 0, added.stderr
+    listed = run_cli(cli_env, "list")
+    assert listed.returncode == 0, listed.stderr
+    line = [x for x in listed.stdout.splitlines() if added.stdout.strip() in x][0]
+    assert "12:00" in line
+    words = line.rsplit("  ", 1)[-1].split(" ")
+    assert len(words) == 2 and all(w[:1].isupper() for w in words), listed.stdout
+
+    added = run_cli(cli_env, "timer", "add", "90s")
+    assert added.returncode == 0, added.stderr
+    listed = run_cli(cli_env, "list")
+    line = [x for x in listed.stdout.splitlines() if added.stdout.strip() in x][0]
+    words = line.rsplit("  ", 1)[-1].split(" ")
+    assert len(words) == 2 and all(w[:1].isupper() for w in words), listed.stdout
+
+
 def test_cli_backend_down_is_clear_error():
     env = dict(os.environ)
     env["PYTHONPATH"] = str(BACKEND)

@@ -9,6 +9,7 @@ from timers_and_alarms.model import (
     format_extension,
     latest_occurrence,
     next_occurrence,
+    normalize_time,
     parse_duration,
     suggest_extensions,
 )
@@ -69,6 +70,35 @@ def test_suggest_extensions_boundaries(duration, is_alarm, expected):
 )
 def test_format_extension(seconds, expected):
     assert format_extension(seconds) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("12", "12:00"),
+        ("24", "00:00"),
+        ("0", "00:00"),
+        ("7", "07:00"),
+        ("07:30", "07:30"),
+        ("7:30", "07:30"),
+        ("12:00", "12:00"),
+        ("24:00", "00:00"),
+        (" 23:59 ", "23:59"),
+    ],
+)
+def test_normalize_time_valid(text, expected):
+    assert normalize_time(text) == expected
+
+
+@pytest.mark.parametrize("text", ["", " ", "25", "24:01", "24:30", "12:60", "7:5x", "123", "12:", ":30", "ab", None, 12])
+def test_normalize_time_invalid(text):
+    with pytest.raises(ValueError):
+        normalize_time(text)
+
+
+def test_bare_hour_alarm_occurrence():
+    alarm = make_alarm(time="12", repeat="daily")
+    assert next_occurrence(alarm, local_ts(2026, 12, 24, 11, 0)) == local_ts(2026, 12, 24, 12, 0)
 
 
 def make_alarm(**kwargs) -> Alarm:
