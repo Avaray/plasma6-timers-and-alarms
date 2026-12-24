@@ -839,16 +839,9 @@ ColumnLayout {
                         contentItem: Kirigami.Icon {
                             implicitWidth: Kirigami.Units.iconSizes.smallMedium
                             implicitHeight: Kirigami.Units.iconSizes.smallMedium
-                            source: Qt.resolvedUrl("../icons/actions/timers-toggle-symbolic.svg")
+                            source: Qt.resolvedUrl("../icons/actions/timers-power-symbolic.svg")
                             isMask: true
                             color: modelData.enabled ? Timers.COLOR_SUCCESS : Kirigami.Theme.disabledTextColor
-                            scale: modelData.enabled ? 1 : -1
-                            Behavior on scale {
-                                NumberAnimation {
-                                    duration: 180
-                                    easing.type: Easing.OutCubic
-                                }
-                            }
                         }
                         onClicked: full.alarmActionRequested(modelData.id, "toggle", {})
                         Accessible.name: modelData.enabled

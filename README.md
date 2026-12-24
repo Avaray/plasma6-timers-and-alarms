@@ -86,9 +86,9 @@ User data in `~/.config/timers-and-alarms` and
   color): add/remove circle, pause and copy-all from Material
   Symbols/Icons by Google (Apache 2.0); heart and heart-plus-outline
   from Material Design Icons by Pictogrammers (Apache 2.0); cross
-  (delete) from Maki by Mapbox (CC0); play and toggle from Ionicons (MIT); edit
+  (delete) from Maki by Mapbox (CC0); play from Ionicons (MIT); edit
   from Icon Park Solid by ByteDance (Apache 2.0); play-list-remove from
-  Hugeicons (MIT).
+  Hugeicons (MIT); power from Meteor Icons by zkreations (MIT).
 
 ## License
 
