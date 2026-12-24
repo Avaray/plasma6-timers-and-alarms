@@ -52,6 +52,12 @@ ColumnLayout {
     readonly property var alarmRows: Timers.buildAlarmRows(full.alarms)
     readonly property var quickPresets: Timers.enabledPresets(full.presets)
 
+    // Shared chunkier padding/height for buttons and inputs, so the
+    // whole popup uses one consistent control size.
+    readonly property int controlPaddingH: Math.round(Kirigami.Units.gridUnit * 0.7)
+    readonly property int controlPaddingV: Math.round(Kirigami.Units.gridUnit * 0.35)
+    readonly property int controlHeight: Kirigami.Units.gridUnit * 2
+
     Layout.minimumWidth: Kirigami.Units.gridUnit * 24
     Layout.minimumHeight: Kirigami.Units.gridUnit * 28
     spacing: Kirigami.Units.smallSpacing
@@ -74,9 +80,9 @@ ColumnLayout {
     }
 
     function submitAlarm() {
-        var time = alarmTimeField.text.trim();
-        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
-            full.formError = Timers.tr(full.language, "Invalid time, expected HH:MM");
+        var time = Timers.normalizeAlarmTime(alarmTimeField.text);
+        if (time === null) {
+            full.formError = Timers.tr(full.language, "Invalid time, expected HH:MM or HH");
             return;
         }
         full.formError = "";
@@ -121,6 +127,49 @@ ColumnLayout {
         dlg.open();
     }
 
+    Component {
+        id: clearComponent
+
+        QQC2.Dialog {
+            title: Timers.tr(full.language, "Delete all")
+            modal: true
+            standardButtons: QQC2.Dialog.Ok | QQC2.Dialog.Cancel
+            anchors.centerIn: parent
+            width: Math.min(parent ? parent.width * 0.92 : 360, Kirigami.Units.gridUnit * 22)
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: Kirigami.Units.smallSpacing
+
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: Timers.tr(full.language, full.currentTab === "timers" ? "Are you sure you want to delete all timers?" : "Are you sure you want to delete all alarms?")
+                }
+            }
+        }
+    }
+
+    function openClearDialog() {
+        var dlg = clearComponent.createObject(full);
+        dlg.accepted.connect(function () {
+            if (full.currentTab === "timers") {
+                for (var i = 0; i < full.timerRows.length; ++i) {
+                    full.deleteTimerRequested(full.timerRows[i].id);
+                }
+            } else {
+                for (var j = 0; j < full.alarmRows.length; ++j) {
+                    full.deleteAlarmRequested(full.alarmRows[j].id);
+                }
+            }
+            dlg.destroy();
+        });
+        dlg.rejected.connect(function () {
+            dlg.destroy();
+        });
+        dlg.open();
+    }
+
     function openEditAlarm(item) {
         var dlg = editAlarmComponent.createObject(full);
         dlg.alarmItem = item;
@@ -158,6 +207,11 @@ ColumnLayout {
             Layout.alignment: Qt.AlignHCenter
             text: Timers.tr(full.language, "Retry")
             icon.name: "view-refresh"
+            leftPadding: full.controlPaddingH
+            rightPadding: full.controlPaddingH
+            topPadding: full.controlPaddingV
+            bottomPadding: full.controlPaddingV
+            implicitHeight: full.controlHeight
             onClicked: full.refreshRequested()
         }
     }
@@ -180,6 +234,11 @@ ColumnLayout {
 
         QQC2.Button {
             text: Timers.tr(full.language, "Timers")
+            leftPadding: full.controlPaddingH
+            rightPadding: full.controlPaddingH
+            topPadding: full.controlPaddingV
+            bottomPadding: full.controlPaddingV
+            implicitHeight: full.controlHeight
             checkable: true
             checked: full.currentTab === "timers"
             QQC2.ButtonGroup.group: full.tabButtonGroup
@@ -188,6 +247,11 @@ ColumnLayout {
 
         QQC2.Button {
             text: Timers.tr(full.language, "Alarms")
+            leftPadding: full.controlPaddingH
+            rightPadding: full.controlPaddingH
+            topPadding: full.controlPaddingV
+            bottomPadding: full.controlPaddingV
+            implicitHeight: full.controlHeight
             checkable: true
             checked: full.currentTab === "alarms"
             QQC2.ButtonGroup.group: full.tabButtonGroup
@@ -201,6 +265,21 @@ ColumnLayout {
             onClicked: full.refreshRequested()
             QQC2.ToolTip.visible: hovered
             QQC2.ToolTip.text: Timers.tr(full.language, "Refresh data")
+        }
+
+        QQC2.ToolButton {
+            contentItem: Kirigami.Icon {
+                implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                source: Qt.resolvedUrl("../icons/actions/timers-playlist-remove-symbolic.svg")
+                isMask: true
+                color: Kirigami.Theme.textColor
+            }
+            enabled: full.currentTab === "timers" ? full.timerRows.length > 0 : full.alarmRows.length > 0
+            onClicked: full.openClearDialog()
+            QQC2.ToolTip.visible: hovered
+            QQC2.ToolTip.text: Timers.tr(full.language, full.currentTab === "timers" ? "Delete all timers" : "Delete all alarms")
+            Accessible.name: Timers.tr(full.language, full.currentTab === "timers" ? "Delete all timers" : "Delete all alarms")
         }
     }
 
@@ -217,6 +296,11 @@ ColumnLayout {
             QQC2.Button {
                 required property var modelData
                 text: Timers.presetLabel(modelData)
+                leftPadding: full.controlPaddingH
+                rightPadding: full.controlPaddingH
+                topPadding: full.controlPaddingV
+                bottomPadding: full.controlPaddingV
+                implicitHeight: full.controlHeight
                 onClicked: full.startPresetRequested(modelData.id)
             }
         }
@@ -234,12 +318,22 @@ ColumnLayout {
         QQC2.TextField {
             id: timerNameField
             Layout.fillWidth: true
-            placeholderText: Timers.tr(full.language, "Name (optional)")
+            placeholderText: Timers.tr(full.language, "Name (blank = generated)")
+            leftPadding: full.controlPaddingH
+            rightPadding: full.controlPaddingH
+            topPadding: full.controlPaddingV
+            bottomPadding: full.controlPaddingV
+            implicitHeight: full.controlHeight
             onAccepted: full.submitTimer()
         }
 
         QQC2.SpinBox {
             id: timerValueSpin
+            leftPadding: full.controlPaddingH
+            rightPadding: full.controlPaddingH
+            topPadding: full.controlPaddingV
+            bottomPadding: full.controlPaddingV
+            implicitHeight: full.controlHeight
             from: 1
             to: 999
             editable: true
@@ -253,6 +347,11 @@ ColumnLayout {
 
         QQC2.ComboBox {
             id: timerUnitCombo
+            leftPadding: full.controlPaddingH
+            rightPadding: full.controlPaddingH
+            topPadding: full.controlPaddingV
+            bottomPadding: full.controlPaddingV
+            implicitHeight: full.controlHeight
             model: ["s", "min", "h"]
             currentIndex: 1
             implicitWidth: Kirigami.Units.gridUnit * 3.4
@@ -260,6 +359,11 @@ ColumnLayout {
 
         QQC2.Button {
             text: Timers.tr(full.language, "Add timer")
+            leftPadding: full.controlPaddingH
+            rightPadding: full.controlPaddingH
+            topPadding: full.controlPaddingV
+            bottomPadding: full.controlPaddingV
+            implicitHeight: full.controlHeight
             onClicked: full.submitTimer()
         }
     }
@@ -275,12 +379,22 @@ ColumnLayout {
         QQC2.TextField {
             id: alarmNameField
             Layout.fillWidth: true
-            placeholderText: Timers.tr(full.language, "Name (optional)")
+            placeholderText: Timers.tr(full.language, "Name (blank = generated)")
+            leftPadding: full.controlPaddingH
+            rightPadding: full.controlPaddingH
+            topPadding: full.controlPaddingV
+            bottomPadding: full.controlPaddingV
+            implicitHeight: full.controlHeight
         }
 
         QQC2.TextField {
             id: alarmTimeField
             Layout.preferredWidth: Kirigami.Units.gridUnit * 5
+            leftPadding: full.controlPaddingH
+            rightPadding: full.controlPaddingH
+            topPadding: full.controlPaddingV
+            bottomPadding: full.controlPaddingV
+            implicitHeight: full.controlHeight
             placeholderText: "07:30"
             inputMethodHints: Qt.ImhDigitsOnly
             onAccepted: full.submitAlarm()
@@ -288,6 +402,11 @@ ColumnLayout {
 
         QQC2.ComboBox {
             id: alarmRepeatCombo
+            leftPadding: full.controlPaddingH
+            rightPadding: full.controlPaddingH
+            topPadding: full.controlPaddingV
+            bottomPadding: full.controlPaddingV
+            implicitHeight: full.controlHeight
             model: [
                 Timers.tr(full.language, "Once"),
                 Timers.tr(full.language, "Daily"),
@@ -299,6 +418,11 @@ ColumnLayout {
 
         QQC2.Button {
             text: Timers.tr(full.language, "Add alarm")
+            leftPadding: full.controlPaddingH
+            rightPadding: full.controlPaddingH
+            topPadding: full.controlPaddingV
+            bottomPadding: full.controlPaddingV
+            implicitHeight: full.controlHeight
             onClicked: full.submitAlarm()
         }
     }
@@ -370,7 +494,7 @@ ColumnLayout {
                     anchors.rightMargin: Kirigami.Units.smallSpacing
                     anchors.verticalCenter: parent.verticalCenter
                     height: 1
-                    color: Kirigami.Theme.separatorColor
+                    color: Kirigami.Theme.textColor
                     opacity: 0.25
                 }
             }
@@ -636,7 +760,7 @@ ColumnLayout {
                     anchors.rightMargin: Kirigami.Units.smallSpacing
                     anchors.verticalCenter: parent.verticalCenter
                     height: 1
-                    color: Kirigami.Theme.separatorColor
+                    color: Kirigami.Theme.textColor
                     opacity: 0.25
                 }
             }
@@ -657,6 +781,20 @@ ColumnLayout {
                     anchors.leftMargin: Kirigami.Units.smallSpacing
                     anchors.rightMargin: Kirigami.Units.smallSpacing
                     spacing: Kirigami.Units.smallSpacing
+
+                    Rectangle {
+                        width: 8
+                        height: 8
+                        radius: 4
+                        color: modelData.ringing ? "#EE5B5B"
+                            : modelData.enabled ? "#6EE06E"
+                            : Kirigami.Theme.textColor
+                    }
+
+                    Item {
+                        Layout.preferredWidth: Kirigami.Units.smallSpacing
+                        implicitHeight: 1
+                    }
 
                     QQC2.Label {
                         Layout.fillWidth: true

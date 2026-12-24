@@ -27,6 +27,11 @@ var STRINGS_PL = {
     "General": "Ogólne",
     "Daily": "Codziennie",
     "Delete": "Usuń",
+    "Delete all": "Usuń wszystkie",
+    "Delete all timers": "Usuń wszystkie timery",
+    "Delete all alarms": "Usuń wszystkie alarmy",
+    "Are you sure you want to delete all timers?": "Czy na pewno chcesz usunąć wszystkie timery?",
+    "Are you sure you want to delete all alarms?": "Czy na pewno chcesz usunąć wszystkie alarmy?",
     "Duration:": "Czas trwania:",
     "Repeat:": "Powtarzanie:",
     "Sound:": "Dźwięk:",
@@ -39,6 +44,8 @@ var STRINGS_PL = {
     "Invalid backend response": "Nieprawidłowa odpowiedź backendu",
     "in %1": "za %1",
     "Invalid time, expected HH:MM": "Nieprawidłowa godzina, oczekiwano GG:MM",
+    "Invalid time, expected HH:MM or HH": "Nieprawidłowa godzina, oczekiwano GG:MM lub GG",
+    "Name (blank = generated)": "Nazwa (puste = losowana)",
     "Language:": "Język:",
     "Name (optional)": "Nazwa (opcjonalnie)",
     "Next alarm: %1 — %2": "Najbliższy alarm: %1 — %2",
@@ -192,6 +199,28 @@ function formatClock(epochSeconds, nowSeconds) {
         return time;
     }
     return pad2(date.getDate()) + "." + pad2(date.getMonth() + 1) + " " + time;
+}
+
+// Alarm time input -> normalized "HH:MM", or null when invalid.
+// A bare hour means the full hour ("12" -> "12:00"); "24"/"24:00" is
+// midnight ("00:00"). Mirrors the backend's normalize_time.
+function normalizeAlarmTime(value) {
+    if (typeof value !== "string") {
+        return null;
+    }
+    var match = /^\s*(\d{1,2})(?::(\d{1,2}))?\s*$/.exec(value);
+    if (!match) {
+        return null;
+    }
+    var hour = parseInt(match[1], 10);
+    var minute = match[2] !== undefined ? parseInt(match[2], 10) : 0;
+    if (hour === 24 && minute === 0) {
+        hour = 0;
+    }
+    if (!(hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59)) {
+        return null;
+    }
+    return pad2(hour) + ":" + pad2(minute);
 }
 
 function timerRemaining(timer, nowSeconds) {

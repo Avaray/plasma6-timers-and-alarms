@@ -45,6 +45,8 @@ def test_tr_english_and_polish(call):
     assert call("tr", "en", "Timers and Alarms") == "Timers and Alarms"
     assert call("tr", "pl", "Timers and Alarms") == "Timery i alarmy"
     assert call("tr", "pl", "Next timer: %1 — %2", "Pasta", "03:42") == "Najbliższy timer: Pasta — 03:42"
+    assert call("tr", "pl", "Delete all timers") == "Usuń wszystkie timery"
+    assert call("tr", "pl", "Are you sure you want to delete all alarms?") == "Czy na pewno chcesz usunąć wszystkie alarmy?"
     # Unknown strings pass through unchanged in both languages.
     assert call("tr", "pl", "Something untranslated") == "Something untranslated"
 
@@ -135,6 +137,29 @@ def test_alarm_rows_carry_ringing_flag(call):
 def test_tr_in_remaining(call):
     assert call("tr", "en", "in %1", "2:15:30") == "in 2:15:30"
     assert call("tr", "pl", "in %1", "2:15:30") == "za 2:15:30"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("12", "12:00"),
+        ("24", "00:00"),
+        ("0", "00:00"),
+        ("7", "07:00"),
+        ("07:30", "07:30"),
+        ("7:30", "07:30"),
+        ("24:00", "00:00"),
+        (" 23:59 ", "23:59"),
+        ("25", None),
+        ("24:30", None),
+        ("12:60", None),
+        ("", None),
+        ("ab", None),
+        (None, None),
+    ],
+)
+def test_normalize_alarm_time(call, text, expected):
+    assert call("normalizeAlarmTime", text) == expected
 
 
 def test_rows_carry_active_done_groups(call):

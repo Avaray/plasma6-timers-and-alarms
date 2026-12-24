@@ -20,6 +20,11 @@ QQC2.Dialog {
     property string language: "en"
     property real nowSeconds: 0
 
+    // Same chunky control padding/height as the popup (FullRepresentation).
+    readonly property int controlPaddingH: Math.round(Kirigami.Units.gridUnit * 0.7)
+    readonly property int controlPaddingV: Math.round(Kirigami.Units.gridUnit * 0.35)
+    readonly property int controlHeight: Kirigami.Units.gridUnit * 2
+
     signal saveRequested(var payload)
     signal soundTestRequested(string sound)
 
@@ -66,12 +71,17 @@ QQC2.Dialog {
             spacing: Kirigami.Units.smallSpacing
 
             QQC2.Label {
-                text: Timers.tr(dialog.language, "Name (optional)")
+                text: Timers.tr(dialog.language, "Name (blank = generated)")
             }
 
             QQC2.TextField {
                 id: nameField
                 Layout.fillWidth: true
+                leftPadding: dialog.controlPaddingH
+                rightPadding: dialog.controlPaddingH
+                topPadding: dialog.controlPaddingV
+                bottomPadding: dialog.controlPaddingV
+                implicitHeight: dialog.controlHeight
             }
         }
 
@@ -85,6 +95,11 @@ QQC2.Dialog {
 
             QQC2.SpinBox {
                 id: valueSpin
+                leftPadding: dialog.controlPaddingH
+                rightPadding: dialog.controlPaddingH
+                topPadding: dialog.controlPaddingV
+                bottomPadding: dialog.controlPaddingV
+                implicitHeight: dialog.controlHeight
                 from: 1
                 to: 999
                 editable: true
@@ -97,6 +112,11 @@ QQC2.Dialog {
 
             QQC2.ComboBox {
                 id: unitCombo
+                leftPadding: dialog.controlPaddingH
+                rightPadding: dialog.controlPaddingH
+                topPadding: dialog.controlPaddingV
+                bottomPadding: dialog.controlPaddingV
+                implicitHeight: dialog.controlHeight
                 model: ["s", "min", "h"]
                 implicitWidth: Kirigami.Units.gridUnit * 3.4
             }
@@ -115,6 +135,11 @@ QQC2.Dialog {
                 Layout.fillWidth: true
                 editable: true
                 model: dialog.soundNames
+                leftPadding: dialog.controlPaddingH
+                rightPadding: dialog.controlPaddingH
+                topPadding: dialog.controlPaddingV
+                bottomPadding: dialog.controlPaddingV
+                implicitHeight: dialog.controlHeight
             }
 
             QQC2.Button {

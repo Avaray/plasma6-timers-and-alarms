@@ -19,6 +19,11 @@ QQC2.Dialog {
     property string language: "en"
     property real nowSeconds: 0
 
+    // Same chunky control padding/height as the popup (FullRepresentation).
+    readonly property int controlPaddingH: Math.round(Kirigami.Units.gridUnit * 0.7)
+    readonly property int controlPaddingV: Math.round(Kirigami.Units.gridUnit * 0.35)
+    readonly property int controlHeight: Kirigami.Units.gridUnit * 2
+
     signal saveRequested(var payload)
     signal soundTestRequested(string sound)
 
@@ -58,9 +63,10 @@ QQC2.Dialog {
             }
         }
         var dateText = dateField.text.trim();
+        var normalizedTime = Timers.normalizeAlarmTime(timeField.text);
         dialog.saveRequested({
             "name": nameField.text.trim(),
-            "time": timeField.text.trim(),
+            "time": normalizedTime !== null ? normalizedTime : timeField.text.trim(),
             "date": dateText.length > 0 ? dateText : null,
             "repeat": dialog.repeatValues[repeatCombo.currentIndex],
             "weekdays": weekdays,
@@ -78,12 +84,17 @@ QQC2.Dialog {
             spacing: Kirigami.Units.smallSpacing
 
             QQC2.Label {
-                text: Timers.tr(dialog.language, "Name (optional)")
+                text: Timers.tr(dialog.language, "Name (blank = generated)")
             }
 
             QQC2.TextField {
                 id: nameField
                 Layout.fillWidth: true
+                leftPadding: dialog.controlPaddingH
+                rightPadding: dialog.controlPaddingH
+                topPadding: dialog.controlPaddingV
+                bottomPadding: dialog.controlPaddingV
+                implicitHeight: dialog.controlHeight
             }
         }
 
@@ -98,6 +109,11 @@ QQC2.Dialog {
             QQC2.TextField {
                 id: timeField
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 5
+                leftPadding: dialog.controlPaddingH
+                rightPadding: dialog.controlPaddingH
+                topPadding: dialog.controlPaddingV
+                bottomPadding: dialog.controlPaddingV
+                implicitHeight: dialog.controlHeight
                 placeholderText: "07:30"
                 inputMethodHints: Qt.ImhDigitsOnly
             }
@@ -109,6 +125,11 @@ QQC2.Dialog {
             QQC2.TextField {
                 id: dateField
                 Layout.fillWidth: true
+                leftPadding: dialog.controlPaddingH
+                rightPadding: dialog.controlPaddingH
+                topPadding: dialog.controlPaddingV
+                bottomPadding: dialog.controlPaddingV
+                implicitHeight: dialog.controlHeight
                 placeholderText: "2026-12-25"
                 inputMethodHints: Qt.ImhDigitsOnly
             }
@@ -125,6 +146,11 @@ QQC2.Dialog {
             QQC2.ComboBox {
                 id: repeatCombo
                 Layout.fillWidth: true
+                leftPadding: dialog.controlPaddingH
+                rightPadding: dialog.controlPaddingH
+                topPadding: dialog.controlPaddingV
+                bottomPadding: dialog.controlPaddingV
+                implicitHeight: dialog.controlHeight
                 model: [
                     Timers.tr(dialog.language, "Once"),
                     Timers.tr(dialog.language, "Daily"),
@@ -169,6 +195,11 @@ QQC2.Dialog {
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 8
                 editable: true
                 model: dialog.soundNames
+                leftPadding: dialog.controlPaddingH
+                rightPadding: dialog.controlPaddingH
+                topPadding: dialog.controlPaddingV
+                bottomPadding: dialog.controlPaddingV
+                implicitHeight: dialog.controlHeight
             }
 
             QQC2.Button {

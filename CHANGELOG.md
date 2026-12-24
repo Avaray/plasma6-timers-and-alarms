@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- New play-list-remove button next to "Refresh data" deletes every item
+  on the current tab (all timers or all alarms), after a confirmation
+  dialog.
+
+- Buttons and inputs in the popup and edit dialogs share one chunkier
+  padding/height (`Kirigami.Units.gridUnit`-based), so the whole widget
+  window looks consistent.
+
+- Alarm rows now have the same status dot at the left edge as timer
+  rows: green when enabled, red while ringing.
+
+- Backend tests no longer play the UI add/delete sound: the test
+  settings fixture silences `ui_add_sound`/`ui_delete_sound` (the
+  product defaults now ship `chrono-fretless-t2.wav`, which made every
+  timer/alarm created in a test audible).
+
+- Timers and alarms can no longer be added without a name: an empty
+  name is replaced with a generated two-word name (`Amber Fox` style,
+  one capitalized word from the modifier lists and one from the noun
+  lists in `backend/timers_and_alarms/words/`, copied from syncore).
+  Clearing the name while editing, and importing items with empty
+  names, generate a name the same way.
+- Alarm times accept a bare hour: `12` means `12:00`, `24` means
+  midnight (`00:00`); `7:30` and `24:00` work too. Times are stored
+  normalized as `HH:MM`.
+
 - Empty-list placeholders now fill the available height (with a
   minimum), like the lists themselves, so the popup keeps its height
   and the tab/chip areas stay at their natural height.
