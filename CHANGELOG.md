@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Sounds no longer overlap: superseding a playing sound now reliably
+  stops the previous one first (generation-guarded playback; the old
+  shared stop event let a superseded worker respawn its player and
+  play on alongside the new sound). Notifications are unaffected.
+
 - List columns (timer remaining/status, alarm time/"in …") are now sized from the widest texts at the General font size instead of fixed gridUnit widths, so entries always show full text (no more elided "Run…" at large font sizes).
 
 - The whole widget now uses only the main system font size ("General"): removed small-font overrides (including the running/done status labels on list rows) and heading-font usage, so all texts follow system font size changes automatically.

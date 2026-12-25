@@ -116,3 +116,76 @@ def test_notify_prefers_dbus(monkeypatch):
 
     monkeypatch.setattr(notify_module.subprocess, "run", no_subprocess)
     assert notify_module.send("Tea", "Timer finished", [("stop", "Stop")]) == "ext1"
+
+
+class _FakeProc:
+    """Controllable stand-in for a paplay process: never finishes unless
+    terminated or told to, and records spawn/terminate order."""
+
+    instances = []
+    events = []
+    active = 0
+    max_active = 0
+
+    def __init__(self, command, **_kwargs):
+        self.command = command
+        self.sound = command[-1]
+        self.terminated = False
+        self._reaped = False
+        _FakeProc.instances.append(self)
+        _FakeProc.events.append(("spawn", self.sound))
+        _FakeProc.active += 1
+        _FakeProc.max_active = max(_FakeProc.max_active, _FakeProc.active)
+
+    def poll(self):
+        if self.terminated and not self._reaped:
+            self._reaped = True
+            _FakeProc.active -= 1
+            return 0
+        return None if not self.terminated else 0
+
+    def terminate(self):
+        if not self.terminated:
+            self.terminated = True
+            _FakeProc.events.append(("terminate", self.sound))
+
+
+def _wait_for(predicate, timeout=5.0):
+    import time
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.01)
+    return False
+
+
+def test_new_sound_supersedes_without_overlap(monkeypatch):
+    _FakeProc.instances = []
+    _FakeProc.events = []
+    _FakeProc.active = 0
+    _FakeProc.max_active = 0
+    monkeypatch.setattr(sound_module, "resolve_sound", lambda name: __import__("pathlib").Path(name))
+    monkeypatch.setattr(sound_module.shutil, "which", lambda name: "/usr/bin/paplay")
+    monkeypatch.setattr(sound_module.subprocess, "Popen", _FakeProc)
+
+    player = sound_module.SoundPlayer()
+    player.play_async("first.wav", volume_percent=80, repeats=0, max_seconds=30)
+    try:
+        assert _wait_for(lambda: len(_FakeProc.instances) == 1), "first sound never started"
+        import time
+
+        time.sleep(0.2)  # let the first worker settle into its wait loop
+        player.play_async("second.wav", volume_percent=80, repeats=0, max_seconds=30)
+        assert _wait_for(lambda: len(_FakeProc.instances) >= 2), "second sound never started"
+        time.sleep(0.3)  # a superseded worker must not respawn its sound
+
+        assert _FakeProc.max_active == 1, f"sounds overlapped: {_FakeProc.events}"
+        first_spawns = [e for e in _FakeProc.events if e == ("spawn", "first.wav")]
+        assert len(first_spawns) == 1, f"superseded sound respawned: {_FakeProc.events}"
+        term_index = _FakeProc.events.index(("terminate", "first.wav"))
+        spawn2_index = _FakeProc.events.index(("spawn", "second.wav"))
+        assert term_index < spawn2_index, f"second started before first was stopped: {_FakeProc.events}"
+    finally:
+        player.stop()

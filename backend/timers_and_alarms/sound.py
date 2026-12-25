@@ -69,19 +69,36 @@ def _player_command(path: Path, volume_percent: int) -> list[str]:
 
 
 class SoundPlayer:
-    """Plays queued rings on a worker thread; one sound at a time."""
+    """One sound at a time: a new play_async supersedes the previous
+    playback. Superseding bumps a generation counter (under a lock, so
+    checking the generation and spawning the player process are atomic
+    with respect to stop()); a superseded worker thread can therefore
+    never respawn its process and overlap the new sound.
+    """
 
     def __init__(self) -> None:
-        self._stop = threading.Event()
+        self._lock = threading.Lock()
+        self._generation = 0
         self._process: subprocess.Popen | None = None
         self._thread: threading.Thread | None = None
 
+    def _is_current(self, generation: int) -> bool:
+        with self._lock:
+            return generation == self._generation
+
+    def _terminate_process(self, proc: subprocess.Popen | None) -> None:
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+
     def play_async(self, sound: str, *, volume_percent: int, repeats: int, max_seconds: float, fade_in: bool = False, fade_in_seconds: float = 3) -> None:
-        self.stop()
-        self._stop.clear()
+        with self._lock:
+            self._generation += 1
+            generation = self._generation
+            proc = self._process
+        self._terminate_process(proc)
         self._thread = threading.Thread(
             target=self._play_loop,
-            args=(sound,),
+            args=(sound, generation),
             kwargs={
                 "volume_percent": volume_percent,
                 "repeats": repeats,
@@ -94,12 +111,12 @@ class SoundPlayer:
         self._thread.start()
 
     def stop(self) -> None:
-        self._stop.set()
-        proc = self._process
-        if proc is not None and proc.poll() is None:
-            proc.terminate()
+        with self._lock:
+            self._generation += 1
+            proc = self._process
+        self._terminate_process(proc)
 
-    def _play_loop(self, sound: str, *, volume_percent: int, repeats: int, max_seconds: float, fade_in: bool, fade_in_seconds: float) -> None:
+    def _play_loop(self, sound: str, generation: int, *, volume_percent: int, repeats: int, max_seconds: float, fade_in: bool, fade_in_seconds: float) -> None:
         try:
             path = resolve_sound(sound)
         except FileNotFoundError as exc:
@@ -107,6 +124,7 @@ class SoundPlayer:
             return
         playable = path
         tmp_dir = None
+        proc: subprocess.Popen | None = None
         if fade_in:
             try:
                 tmp_dir = tempfile.TemporaryDirectory(prefix="timers-fade-")
@@ -115,25 +133,47 @@ class SoundPlayer:
                 log.warning("fade-in render failed (%s); playing original", exc)
                 playable = path
         try:
+            if not self._is_current(generation):
+                return
             deadline = time.monotonic() + max(0.1, max_seconds)
             played = 0
-            while not self._stop.is_set() and time.monotonic() < deadline:
+            while self._is_current(generation) and time.monotonic() < deadline:
                 if repeats > 0 and played >= repeats:
                     break
                 try:
                     command = _player_command(playable, volume_percent)
-                    self._process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                except (SoundError, OSError) as exc:
+                except SoundError as exc:
                     log.warning("sound playback failed: %s", exc)
                     return
-                while self._process.poll() is None:
-                    if self._stop.is_set() or time.monotonic() >= deadline:
-                        self._process.terminate()
+                # Wait for a superseded process to actually exit before
+                # spawning ours (terminate() is asynchronous): sounds
+                # must never overlap, not even briefly.
+                with self._lock:
+                    previous = self._process
+                if previous is not None and previous is not proc and previous.poll() is None:
+                    previous.terminate()
+                    wait_deadline = time.monotonic() + 1.0
+                    while previous.poll() is None and time.monotonic() < wait_deadline:
+                        time.sleep(0.01)
+                with self._lock:
+                    if generation != self._generation:
+                        return
+                    try:
+                        proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    except OSError as exc:
+                        log.warning("sound playback failed: %s", exc)
+                        return
+                    self._process = proc
+                while proc.poll() is None:
+                    if not self._is_current(generation) or time.monotonic() >= deadline:
+                        proc.terminate()
                         break
                     time.sleep(0.05)
                 played += 1
         finally:
-            if self._process is not None and self._process.poll() is None:
-                self._process.terminate()
+            with self._lock:
+                if self._process is proc:
+                    self._process = None
+            self._terminate_process(proc)
             if tmp_dir is not None:
                 tmp_dir.cleanup()
