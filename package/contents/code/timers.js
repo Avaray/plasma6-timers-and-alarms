@@ -362,6 +362,20 @@ function countActiveRows(rows) {
     return count;
 }
 
+// Longest string by character count (column probes measure its pixel
+// width with TextMetrics to size list columns to the widest entry).
+function longestText(texts) {
+    var longest = "";
+    if (Array.isArray(texts)) {
+        for (var i = 0; i < texts.length; ++i) {
+            if (String(texts[i]).length > longest.length) {
+                longest = String(texts[i]);
+            }
+        }
+    }
+    return longest;
+}
+
 function presetLabel(preset) {
     if (preset.name) {
         return preset.name;

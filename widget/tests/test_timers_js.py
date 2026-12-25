@@ -177,6 +177,25 @@ def test_count_active_rows(call):
     assert call("tr", "pl", "Alarms (%1)", 0) == "Alarmy (0)"
 
 
+def test_widget_uses_only_general_font_size():
+    # The whole widget must use the main system font size ("General"):
+    # no small/tiny/toolbar/menu/heading categories and no explicit
+    # point/pixel sizes, so texts follow system font changes live.
+    ui_dir = Path(__file__).resolve().parents[2] / "package" / "contents" / "ui"
+    forbidden = ("smallFont", "tinyFont", "toolbarFont", "menuFont", "headingFont", "Kirigami.Heading", "font.pixelSize", "font.pointSize")
+    for qml in ui_dir.glob("*.qml"):
+        text = qml.read_text(encoding="utf-8")
+        for token in forbidden:
+            assert token not in text, f"{token} used in {qml.name}; widget must use the General font size only"
+
+
+def test_longest_text(call):
+    assert call("longestText", ["Running", "Disabled", "Ringing"]) == "Disabled"
+    assert call("longestText", ["Wstrzymany", "Działa"]) == "Wstrzymany"
+    assert call("longestText", []) == ""
+    assert call("longestText", None) == ""
+
+
 def test_status_label(call):
     assert call("statusLabel", "en", "running") == "Running"
     assert call("statusLabel", "pl", "paused") == "Wstrzymany"

@@ -468,6 +468,8 @@ KCMUtils.SimpleKCM {
             QQC2.Button {
                 text: Timers.tr(page.cfg_language, "Save sound settings")
                 icon.name: "document-save"
+                icon.width: Kirigami.Units.iconSizes.smallMedium
+                icon.height: Kirigami.Units.iconSizes.smallMedium
                 onClicked: page.saveSoundSettings()
             }
 
@@ -550,6 +552,8 @@ KCMUtils.SimpleKCM {
                     ? Timers.tr(page.cfg_language, "Save preset")
                     : Timers.tr(page.cfg_language, "Add preset")
                 icon.name: "list-add"
+                icon.width: Kirigami.Units.iconSizes.smallMedium
+                icon.height: Kirigami.Units.iconSizes.smallMedium
                 onClicked: page.savePresetForm()
             }
 
@@ -557,6 +561,8 @@ KCMUtils.SimpleKCM {
                 visible: page.editingPresetId.length > 0
                 text: Timers.tr(page.cfg_language, "Cancel editing")
                 icon.name: "dialog-cancel"
+                icon.width: Kirigami.Units.iconSizes.smallMedium
+                icon.height: Kirigami.Units.iconSizes.smallMedium
                 onClicked: page.editingPresetId = ""
             }
         }
@@ -594,22 +600,27 @@ KCMUtils.SimpleKCM {
 
                     QQC2.Label {
                         opacity: 0.75
-                        font.pointSize: Kirigami.Theme.smallFont.pointSize
                         text: Timers.formatRemaining(modelData.duration_seconds)
                     }
 
                     QQC2.ToolButton {
                         icon.name: "go-up"
+                        icon.width: Kirigami.Units.iconSizes.smallMedium
+                        icon.height: Kirigami.Units.iconSizes.smallMedium
                         onClicked: page.movePreset(modelData.id, -1)
                     }
 
                     QQC2.ToolButton {
                         icon.name: "go-down"
+                        icon.width: Kirigami.Units.iconSizes.smallMedium
+                        icon.height: Kirigami.Units.iconSizes.smallMedium
                         onClicked: page.movePreset(modelData.id, 1)
                     }
 
                     QQC2.ToolButton {
                         icon.name: "document-edit"
+                        icon.width: Kirigami.Units.iconSizes.smallMedium
+                        icon.height: Kirigami.Units.iconSizes.smallMedium
                         onClicked: page.fillPresetForm(modelData)
                         QQC2.ToolTip.visible: hovered
                         QQC2.ToolTip.text: Timers.tr(page.cfg_language, "Edit timer")
@@ -617,6 +628,8 @@ KCMUtils.SimpleKCM {
 
                     QQC2.ToolButton {
                         icon.name: "edit-delete"
+                        icon.width: Kirigami.Units.iconSizes.smallMedium
+                        icon.height: Kirigami.Units.iconSizes.smallMedium
                         onClicked: {
                             page.api("DELETE", "/presets/" + modelData.id, null, function () {
                                 page.refreshBackendData();
@@ -659,6 +672,8 @@ KCMUtils.SimpleKCM {
             QQC2.Button {
                 text: Timers.tr(page.cfg_language, "Browse…")
                 icon.name: "document-open"
+                icon.width: Kirigami.Units.iconSizes.smallMedium
+                icon.height: Kirigami.Units.iconSizes.smallMedium
                 onClicked: {
                     fileDialog.fileMode = FileDialog.SaveFile;
                     fileDialog.open();
@@ -681,12 +696,16 @@ KCMUtils.SimpleKCM {
             QQC2.Button {
                 text: Timers.tr(page.cfg_language, "Export")
                 icon.name: "document-save"
+                icon.width: Kirigami.Units.iconSizes.smallMedium
+                icon.height: Kirigami.Units.iconSizes.smallMedium
                 onClicked: page.exportToFile()
             }
 
             QQC2.Button {
                 text: Timers.tr(page.cfg_language, "Import")
                 icon.name: "document-open"
+                icon.width: Kirigami.Units.iconSizes.smallMedium
+                icon.height: Kirigami.Units.iconSizes.smallMedium
                 onClicked: page.importFromFile()
             }
         }

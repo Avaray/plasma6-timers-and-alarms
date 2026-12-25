@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- List columns (timer remaining/status, alarm time/"in …") are now
+  sized from the widest texts at the General font size instead of
+  fixed gridUnit widths, so entries always show full text (no more
+  elided "Run…" at large font sizes).
+
+- The whole widget now uses only the main system font size
+  ("General"): removed small-font overrides (including the
+  running/done status labels on list rows) and heading-font usage, so
+  all texts follow system font size changes automatically.
+
+- Refresh button now uses the Tabler refresh glyph as a scalable mask
+  icon, and theme-icon buttons across the popup, edit dialogs and
+  settings pin their icon size to `Kirigami.Units.iconSizes` so they
+  scale with the system font size like the other icons.
+
 - Row delete icons and the clear-all icon turn error-colored on hover.
 
 - Applet metadata icon now points at the symbolic variant, so the

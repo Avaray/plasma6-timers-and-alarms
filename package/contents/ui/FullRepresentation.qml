@@ -63,6 +63,39 @@ ColumnLayout {
     readonly property int controlPaddingV: Math.round(Kirigami.Units.gridUnit * 0.35)
     readonly property int controlHeight: Kirigami.Units.gridUnit * 2
 
+    // List column widths measured from the widest possible texts (at
+    // the General font size), so columns always show full text at any
+    // system font size instead of eliding. Probes follow the theme
+    // font live.
+    TextMetrics {
+        id: timerRemainingProbe
+        text: "000:00:00"
+        font: Kirigami.Theme.defaultFont
+    }
+
+    TextMetrics {
+        id: timerStatusProbe
+        text: Timers.longestText([Timers.statusLabel(full.language, "running"), Timers.statusLabel(full.language, "paused"), Timers.statusLabel(full.language, "ringing"), Timers.statusLabel(full.language, "done"), Timers.statusLabel(full.language, "disabled")])
+        font: Kirigami.Theme.defaultFont
+    }
+
+    TextMetrics {
+        id: alarmTimeProbe
+        text: "00.00 00:00"
+        font: Kirigami.Theme.defaultFont
+    }
+
+    TextMetrics {
+        id: alarmInProbe
+        text: Timers.tr(full.language, "in %1", "000:00:00")
+        font: Kirigami.Theme.defaultFont
+    }
+
+    readonly property int timerRemainingWidth: Math.ceil(timerRemainingProbe.advanceWidth) + Kirigami.Units.smallSpacing
+    readonly property int timerStatusWidth: Math.ceil(timerStatusProbe.advanceWidth) + Kirigami.Units.smallSpacing
+    readonly property int alarmTimeWidth: Math.ceil(alarmTimeProbe.advanceWidth) + Kirigami.Units.smallSpacing
+    readonly property int alarmInWidth: Math.ceil(alarmInProbe.advanceWidth) + Kirigami.Units.smallSpacing
+
     Layout.minimumWidth: Kirigami.Units.gridUnit * 24
     Layout.minimumHeight: Kirigami.Units.gridUnit * 28
     spacing: Kirigami.Units.smallSpacing
@@ -212,6 +245,8 @@ ColumnLayout {
             Layout.alignment: Qt.AlignHCenter
             text: Timers.tr(full.language, "Retry")
             icon.name: "view-refresh"
+            icon.width: Kirigami.Units.iconSizes.smallMedium
+            icon.height: Kirigami.Units.iconSizes.smallMedium
             leftPadding: full.controlPaddingH
             rightPadding: full.controlPaddingH
             topPadding: full.controlPaddingV
@@ -266,7 +301,13 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
 
         QQC2.ToolButton {
-            icon.name: "view-refresh"
+            contentItem: Kirigami.Icon {
+                implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                source: Qt.resolvedUrl("../icons/actions/timers-retry-symbolic.svg")
+                isMask: true
+                color: Kirigami.Theme.textColor
+            }
             onClicked: full.refreshRequested()
             QQC2.ToolTip.visible: hovered
             QQC2.ToolTip.text: Timers.tr(full.language, "Refresh data")
@@ -545,7 +586,8 @@ ColumnLayout {
                     }
 
                     QQC2.Label {
-                        Layout.preferredWidth: Kirigami.Units.gridUnit * 4
+                        Layout.preferredWidth: full.timerRemainingWidth
+                        Layout.minimumWidth: full.timerRemainingWidth
                         horizontalAlignment: Text.AlignRight
                         font.bold: true
                         opacity: liveRemaining !== null ? 1.0 : 0.0
@@ -558,9 +600,8 @@ ColumnLayout {
                     }
 
                     QQC2.Label {
-                        Layout.preferredWidth: Kirigami.Units.gridUnit * 3.4
-                        elide: Text.ElideRight
-                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        Layout.preferredWidth: full.timerStatusWidth
+                        Layout.minimumWidth: full.timerStatusWidth
                         // Same palette as the energy monitor bars:
                         // running (success), paused (warning),
                         // ringing (error) -- see COLOR_* in timers.js.
@@ -810,7 +851,8 @@ ColumnLayout {
                     }
 
                     QQC2.Label {
-                        Layout.preferredWidth: Kirigami.Units.gridUnit * 3
+                        Layout.preferredWidth: full.alarmTimeWidth
+                        Layout.minimumWidth: full.alarmTimeWidth
                         horizontalAlignment: Text.AlignRight
                         font.bold: true
                         color: modelData.ringing ? Timers.COLOR_ERROR : Kirigami.Theme.textColor
@@ -820,16 +862,17 @@ ColumnLayout {
                     }
 
                     QQC2.Label {
-                        Layout.preferredWidth: Kirigami.Units.gridUnit * 4.6
+                        Layout.preferredWidth: full.alarmInWidth
+                        Layout.minimumWidth: full.alarmInWidth
                         horizontalAlignment: Text.AlignRight
-                        elide: Text.ElideRight
-                        font.pointSize: Kirigami.Theme.smallFont.pointSize
                         opacity: (modelData.enabled && modelData.nextAt !== null && !modelData.ringing) ? 0.75 : 0.0
                         text: Timers.tr(full.language, "in %1", Timers.formatRemaining(Math.max(0, Math.round(modelData.nextAt - full.nowSeconds))))
                     }
 
                     QQC2.ToolButton {
                         icon.name: "dialog-ok"
+                        icon.width: Kirigami.Units.iconSizes.smallMedium
+                        icon.height: Kirigami.Units.iconSizes.smallMedium
                         visible: modelData.ringing
                         Accessible.name: Timers.tr(full.language, "Acknowledge")
                         onClicked: full.alarmActionRequested(modelData.id, "acknowledge", {})

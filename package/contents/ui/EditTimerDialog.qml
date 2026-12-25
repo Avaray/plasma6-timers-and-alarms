@@ -145,6 +145,8 @@ QQC2.Dialog {
             QQC2.Button {
                 text: Timers.tr(dialog.language, "Test")
                 icon.name: "media-playback-start"
+                icon.width: Kirigami.Units.iconSizes.smallMedium
+                icon.height: Kirigami.Units.iconSizes.smallMedium
                 onClicked: dialog.soundTestRequested(soundCombo.currentText.trim())
             }
         }
@@ -153,9 +155,9 @@ QQC2.Dialog {
             Layout.fillWidth: true
         }
 
-        Kirigami.Heading {
-            level: 4
+        QQC2.Label {
             text: Timers.tr(dialog.language, "Details")
+            font.bold: true
         }
 
         RowLayout {
