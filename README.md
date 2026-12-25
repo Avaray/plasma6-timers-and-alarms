@@ -1,12 +1,11 @@
 # ⏰ Timers and Alarms (KDE Plasma 6)
 
-Multiple independent **timers** and **alarms** for KDE Plasma 6, built as a
-panel/tray widget backed by a small local Python service running under
-**systemd** (`systemd --user`, auto-started at login and restarted on
-failure). The widget is only
-an interface: timers and alarms live in the backend, so they keep working
-when the popup is closed, `plasmashell` restarts, or the widget is removed
-from the panel.
+Multiple independent **timers** and **alarms** for [KDE Plasma 6](https://en.wikipedia.org/wiki/KDE_Plasma_6), built as a
+panel/tray widget backed by a small local [Python](https://en.wikipedia.org/wiki/Python_(programming_language)) service running under
+[systemd](https://en.wikipedia.org/wiki/Systemd) (`systemd --user`, auto-started at login and restarted on
+failure). The widget is only an interface: timers and alarms live in the backend, so they keep working when the popup is closed, `plasmashell` restarts, or the widget is removed from the panel.
+
+![Screenshot of widget in Breeze Dark theme](./docs/images/screenshot.jpg)
 
 - **Timers**: many at once, named timers, pause/resume, reset, edit,
   duplicate, add time, per-timer sound.
@@ -24,14 +23,6 @@ Reliability is the main design goal: the backend is a `systemd --user`
 service, persists state atomically, recomputes the next event from the
 system clock on every tick, and reports events missed while the machine was
 asleep. Full design: [docs/PROJECT.md](docs/PROJECT.md).
-
-- Author: **Dawid Wasowski**
-- Target: **KDE Plasma 6 or newer** (no Plasma 5 support)
-- Status: backend, CLI and widget popup (lists, quick timers, editors,
-  sound/preset/data settings) are working and reliability-hardened
-  (DST/clock-change/restart test matrix); author-supplied icons and the
-  remaining sounds are still pending (add/delete/alarm sounds shipped)
-  (see the roadmap in `docs/PROJECT.md`)
 
 ## Install
 
@@ -88,7 +79,8 @@ User data in `~/.config/timers-and-alarms` and
   from Material Design Icons by Pictogrammers (Apache 2.0); cross
   (delete) from Maki by Mapbox (CC0); play from Ionicons (MIT); edit
   from Icon Park Solid by ByteDance (Apache 2.0); play-list-remove from
-  Hugeicons (MIT); power from Meteor Icons by zkreations (MIT).
+  Hugeicons (MIT); power from Meteor Icons by zkreations (MIT); retry
+  from Tabler Icons by Paweł Kuna (MIT).
 
 ## License
 
